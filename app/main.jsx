@@ -678,7 +678,7 @@ function App() {
       window.amLink(link)
     }
     const paste = (e) => {
-      if (e.target.closest('input,textarea') || modal) return
+      if (e.target.closest('input,textarea') || modal || page.type === 'videos') return
       const value = e.clipboardData?.getData('text')
       if (value && detectLinks(value).length) {
         e.preventDefault()
@@ -699,7 +699,8 @@ function App() {
       }
       if (e.ctrlKey && e.key.toLowerCase() === 'k') {
         e.preventDefault()
-        focusSearch()
+        if (page.type === 'videos' && !modal && !expanded) main.current?.querySelector('.videoSearchField input')?.focus()
+        else focusSearch()
         return
       }
       if (e.target.closest('input,textarea,button,select') || modal || spotify) return
@@ -2108,7 +2109,8 @@ function App() {
     switch (page.type) {
       case 'videos':
         return <Videos offline={s.offline} dataSaver={s.dataSaver} locals={videos} selected={selectedVideo}
-          onSelect={(item) => { setSelectedVideo(item); main.current?.scrollTo(0, 0) }} onImport={receiveVideos}
+          onSelect={(item) => { setSelectedVideo(item); main.current?.scrollTo(0, 0) }}
+          onClose={() => setSelectedVideo(null)} onImport={receiveVideos}
           onVideoPlay={pauseActive} onRemove={(id) => {
             setVideos((current) => current.filter((item) => item.id !== id))
             setSelectedVideo(null)
@@ -2969,7 +2971,7 @@ function App() {
           'shell ' +
           (expanded ? 'enlarged ' : '') +
           (s.compact ? 'dense ' : '') +
-          (page.type === 'search' ? 'searching' : '')
+          (page.type === 'search' ? 'searching' : page.type === 'videos' ? 'video-view' : '')
         }
         onDragOver={(e) => {
           e.preventDefault()

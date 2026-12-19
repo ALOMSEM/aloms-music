@@ -1,4 +1,4 @@
-# Créditos y privacidad de ALOMS MUSIC 1.11
+# Créditos y privacidad de ALOMS MUSIC 1.12
 
 ## Tu biblioteca
 
@@ -23,7 +23,7 @@ Cada grabación abierta enlaza a su ficha de origen y su licencia desde el menú
 
 ## Vídeos y letras
 
-Las búsquedas en línea de vídeos se envían a Wikimedia Commons, que proporciona archivos con licencias abiertas. Las miniaturas y los vídeos se solicitan al abrir la sección o el reproductor. Cada ficha muestra el crédito, la licencia y el enlace a la obra original. El ahorro de datos omite las miniaturas externas y la precarga de vídeo.
+**En abierto** envía la consulta a Wikimedia Commons, que proporciona archivos con licencias abiertas. **En la web** abre la búsqueda o el enlace de vídeo en el sitio original mediante el sistema. Las miniaturas y los vídeos se solicitan al abrir la sección o el reproductor. Cada ficha muestra el crédito, la licencia y el enlace a la obra original. El ahorro de datos omite las miniaturas externas y la precarga de vídeo.
 
 Si **Letras en línea** está habilitado, al abrir Letra ALOMS envía el título, artista y, cuando están disponibles para la consulta exacta, el álbum y la duración a [LRCLIB](https://lrclib.net/docs). La app conserva los resultados en memoria durante la sesión. Las consultas de letras se desactivan en modo sin conexión y sesión privada. Los archivos LRC y TXT que adjuntas se guardan en el dispositivo.
 
