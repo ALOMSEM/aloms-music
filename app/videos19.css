@@ -1,0 +1,80 @@
+.videoRoom { max-width: 1260px; margin: 0 auto; padding-bottom: 20px; }
+.videoHeader, .videoDetails, .videoFilters {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.videoHeader { margin: 12px 0 18px; }
+.videoHeader h1 { margin: 0; }
+.videoHero {
+  position: relative;
+  overflow: hidden;
+  min-height: 170px;
+  padding: clamp(20px, 4vw, 42px);
+  display: grid;
+  align-items: center;
+  border-radius: 20px;
+  isolation: isolate;
+  background: radial-gradient(ellipse at 87% 24%, #347565 0, transparent 56%), linear-gradient(128deg, #162821, #15151f 75%);
+  border: 1px solid #ffffff1a;
+}
+.videoHero h2 { font-size: clamp(25px, 4vw, 45px); letter-spacing: -.05em; }
+.videoHero p { max-width: 40ch; line-height: 1.5; margin-top: 7px; color: #d3ddd8; }
+.videoHero > svg { position: absolute; width: clamp(72px, 20vw, 228px); height: auto; right: 3%; opacity: .14; z-index: -1; transform: rotate(-12deg); }
+.videoNow { background: #17191c; border-radius: 17px; overflow: hidden; border: 1px solid #ffffff1a; }
+.videoNow video, .videoBackdrop { display: block; width: 100%; aspect-ratio: 16 / 9; max-height: 64dvh; object-fit: contain; background: #050608; }
+.videoNow video:fullscreen { max-height: none; width: 100%; height: 100%; }
+.videoBackdrop { display: grid; place-items: center; color: #747888; }
+.videoBackdrop svg { width: 44px; height: 44px; }
+.videoDetails { padding: clamp(12px, 2.4vw, 22px); align-items: flex-start; }
+.videoDetails > div:first-child { flex: 1 1 200px; min-width: 0; overflow-wrap: anywhere; }
+.videoDetails p { color: var(--muted); line-height: 1.45; margin-top: 5px; }
+.videoCredits { font-size: 13px; }
+.videoCredits a { color: #e2e8e4; text-underline-offset: .18em; }
+.videoCredits svg { width: 13px; height: 13px; vertical-align: middle; }
+.videoActions .soft { min-width: 42px; padding: 0 11px; }
+.videoFilters { margin: 20px 0 14px; }
+.videoFilters .filters { padding: 2px; }
+.videoSearch {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: min(100%, 240px);
+  min-height: 37px;
+  padding: 0 12px;
+  border: 1px solid #ffffff20;
+  background: #1c1e22;
+  border-radius: 9px;
+}
+.videoSearch svg { width: 16px; height: 16px; flex: none; color: var(--muted); }
+.videoSearch input { width: 100%; min-width: 0; border: 0; background: transparent; padding: 6px 0; }
+.videoSearch:focus-within { border-color: var(--accent); }
+.videoGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr)); gap: 18px; }
+.videoCard { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; padding-bottom: 4px; text-align: left; min-width: 0; border-radius: 10px; }
+.videoCard > b, .videoCard > small { width: 100%; overflow-wrap: anywhere; }
+.videoCard > small > svg { width: 13px; height: 13px; vertical-align: -.1em; }
+.videoThumb { width: 100%; aspect-ratio: 16/9; position: relative; display: grid; place-items: center; background: linear-gradient(138deg, #273930, #1d222d); border-radius: 9px; overflow: hidden; margin-bottom: 3px; }
+.videoThumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.videoThumb > svg { width: 28px; height: 28px; color: #87988f; }
+.videoPlay, .videoLength { position: absolute; background: #101218d9; color: #fff; border-radius: 6px; }
+.videoPlay { top: 8px; left: 8px; display: grid; place-items: center; width: 32px; height: 30px; }
+.videoPlay svg { width: 15px; height: 15px; }
+.videoLength { right: 7px; bottom: 7px; padding: 3px 6px; font-size: 11px; font-variant-numeric: tabular-nums; }
+.videoCard:hover .videoPlay, .videoCard[aria-pressed=true] .videoPlay { background: var(--accent); color: #12160e; }
+.videoCard[aria-pressed=true] .videoThumb { outline: 2px solid var(--accent); outline-offset: -2px; }
+.videoMessage { padding: 13px 15px; color: var(--muted); }
+.videoDelete { padding: 0 14px 14px; display: flex; align-items: center; flex-wrap: wrap; gap: 9px; }
+.videoDelete p { margin-right: auto; }
+.lyricTools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; }
+.lyricLines > p { white-space: pre-wrap; }
+.lyricSpinner { width: 15px; height: 15px; vertical-align: text-bottom; }
+@media (max-width: 600px) {
+  .videoHeader { margin-top: 4px; }
+  .videoHero { min-height: 130px; }
+  .videoGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .videoCard > b { font-size: 13px; }
+  .videoCard > small { font-size: 11px; white-space: normal; }
+  .videoSearch { flex: 1 1 100%; width: auto; }
+}

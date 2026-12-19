@@ -1,0 +1,24 @@
+plugins { id 'com.android.application' version '8.7.3' }
+layout.buildDirectory.set(file('../../androidbuild/media3'))
+android {
+    namespace 'music.aloms.player'
+    compileSdk 35
+    buildToolsVersion '35.0.0'
+    defaultConfig {
+        applicationId(project.hasProperty('alomsTest') ? 'music.aloms.player.qa' : 'music.aloms.player')
+        minSdk 26
+        targetSdk 35
+        versionCode 12
+        versionName '1.11'
+    }
+    buildTypes.release.debuggable = project.hasProperty('alomsTest')
+    sourceSets.main {
+        manifest.srcFile 'AndroidManifest.xml'
+        java.srcDirs = ['.']
+        java.include 'Player.java', 'MusicService.java', 'NativeDeck.java', 'EqualizerProcessor.java'
+        assets.srcDirs = ['../web']
+        res.srcDirs = ['res']
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_1_8; targetCompatibility JavaVersion.VERSION_1_8 }
+}
+dependencies { implementation 'androidx.media3:media3-exoplayer:1.5.1' }

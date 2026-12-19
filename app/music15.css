@@ -1,0 +1,50 @@
+.alternatives {
+  max-height: 48vh;
+  overflow: auto;
+  margin-top: 12px;
+}
+.alternatives button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px;
+  width: 100%;
+  text-align: left;
+  border-radius: 8px;
+}
+.alternatives button:hover {
+  background: #ffffff10;
+}
+.alternatives .info {
+  flex: 1;
+}
+.alternatives img {
+  width: 42px;
+  height: 42px;
+  border-radius: 8px;
+}
+.alternatives span {
+  font-size: 12px;
+  color: var(--muted);
+}
+.alternatives svg {
+  width: 18px;
+  height: 18px;
+}
+.spotifyFull {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 12px 0;
+}
+.spotifyFull > p {
+  flex: 1;
+  color: var(--muted);
+}
+.spotify.collapsed .spotifyFull {
+  display: none;
+}
+.sourceCredit a {
+  text-decoration: none;
+}

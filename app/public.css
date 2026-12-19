@@ -1,0 +1,5 @@
+.publicHero {
+  background: radial-gradient(ellipse at 86% 28%, #305b42 0%, transparent 58%),
+    linear-gradient(120deg, #16241e, #14151a 72%);
+}
+.publicHero p { max-width: 39ch; }

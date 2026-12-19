@@ -1,0 +1,46 @@
+.catalogReferences {
+  display: grid;
+  gap: 3px;
+  margin: 8px 0;
+}
+.catalogReference {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 11px;
+  min-height: 48px;
+  padding: 5px 9px;
+  border-radius: 9px;
+  text-align: left;
+}
+.catalogReference:hover {
+  background: #ffffff10;
+}
+.catalogReference .cover {
+  width: 38px;
+  height: 38px;
+  flex: none;
+}
+.catalogReference .info {
+  min-width: 0;
+  flex: 1;
+}
+.catalogReference > svg {
+  width: 17px;
+  height: 17px;
+  flex: none;
+  color: var(--muted);
+}
+.referenceLength {
+  color: var(--muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.referenceHint {
+  margin: 0 0 9px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.45;
+}

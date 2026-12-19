@@ -1,0 +1,53 @@
+name: Compilar y probar
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci --prefix app --ignore-scripts
+      - run: node app/build.mjs
+      - run: node app/public-qa.mjs
+      - name: Obtener SDK WebView2
+        shell: pwsh
+        run: nuget install Microsoft.Web.WebView2 -Version 1.0.4022.49 -ExcludeVersion -OutputDirectory sdk -NonInteractive
+      - name: Compilar aplicación Windows
+        shell: pwsh
+        run: ./app/windows/build.ps1 -Sdk ./sdk/Microsoft.Web.WebView2 -Destination ./outputs
+
+  android:
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - run: npm ci --prefix app --ignore-scripts
+      - run: node app/build.mjs
+      - name: Instalar componentes del SDK
+        shell: pwsh
+        run: '& "$env:ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager.bat" "platforms;android-35" "build-tools;35.0.0"'
+      - name: Compilar APK de verificación
+        shell: pwsh
+        run: ./app/android/build.ps1 -Unsigned -Destination ./outputs

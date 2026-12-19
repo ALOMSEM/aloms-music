@@ -1,0 +1,46 @@
+.audioReadout {
+  margin: 14px 0 7px;
+  padding: 12px 14px;
+  border: 1px solid #ffffff22;
+  border-radius: 12px;
+  background: #ffffff07;
+}
+.audioReadout p {
+  margin: 4px 0 !important;
+  color: var(--accent);
+}
+.audioReadout small {
+  color: var(--muted);
+  line-height: 1.45;
+}
+.eqBands {
+  display: grid;
+  gap: 4px;
+  padding: 10px 0 15px;
+}
+.eqBands label {
+  display: grid;
+  grid-template-columns: 58px minmax(50px, 1fr) 45px;
+  gap: 10px;
+  align-items: center;
+  min-height: 36px;
+  font-variant-numeric: tabular-nums;
+}
+.eqBands input[type='range'] {
+  width: 100%;
+  min-width: 0;
+  accent-color: var(--accent);
+  padding: 0;
+  height: 26px;
+}
+.eqBands output {
+  text-align: right;
+  color: var(--accent);
+  white-space: nowrap;
+}
+@media (max-width: 400px) {
+  .eqBands label {
+    font-size: 12px;
+    grid-template-columns: 49px minmax(50px, 1fr) 39px;
+  }
+}

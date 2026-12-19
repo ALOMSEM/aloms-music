@@ -1,0 +1,157 @@
+.collectionTools {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+  margin: 12px 0 15px;
+}
+.collectionTools label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 39px;
+  padding: 0 10px;
+  border-radius: 9px;
+  background: #23242a;
+}
+.collectionTools svg {
+  width: 16px;
+  height: 16px;
+  color: var(--muted);
+  flex: none;
+}
+.collectionSearch {
+  flex: 1;
+  min-width: min(170px, 100%);
+}
+.collectionSearch input {
+  width: 100%;
+  min-width: 0;
+  background: transparent;
+  color: inherit;
+  border: 0;
+  font: inherit;
+}
+.collectionSearch button {
+  padding: 2px;
+  display: flex;
+}
+.collectionOrder select {
+  background: #23242a;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  max-width: 142px;
+}
+.collectionTools .filterOn {
+  background: var(--accent);
+  color: #121212;
+}
+.arrangeRows,
+.lyricLines {
+  max-height: 52vh;
+  overflow: auto;
+}
+.arrangeRows .split {
+  margin: 2px 0;
+  gap: 0;
+}
+.arrangeRows .split .info {
+  flex: 1;
+}
+.lyricsPane textarea {
+  width: 100%;
+  min-height: 190px;
+  resize: vertical;
+  border: 1px solid #444;
+  border-radius: 10px;
+  padding: 14px;
+  background: #101012;
+  color: inherit;
+  font: inherit;
+}
+.lyricsPane .actions {
+  margin: 12px 0 0;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.lyricLines {
+  margin: 10px 0;
+}
+.lyricLines button {
+  display: flex;
+  text-align: left;
+  width: 100%;
+  gap: 14px;
+  padding: 9px 10px;
+  border-radius: 8px;
+}
+.lyricLines button[aria-current='true'] {
+  color: var(--accent);
+  background: #ffffff13;
+}
+.lyricLines button small {
+  min-width: 36px;
+  margin-top: 1px;
+}
+.nowExtras {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 11px;
+}
+.nowExtras .sleepControl {
+  display: flex;
+  gap: 4px;
+  width: auto;
+  min-width: 34px;
+  padding: 0 6px;
+}
+.sleepControl span {
+  font-size: 11px;
+  color: var(--accent);
+}
+.topTracks button {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  text-align: left;
+  width: 100%;
+  padding: 10px;
+  border-radius: 9px;
+}
+.topTracks button:hover {
+  background: #ffffff12;
+}
+.topTracks button .cover {
+  width: 42px;
+  height: 42px;
+  flex: none;
+}
+.topTracks .info {
+  flex: 1;
+}
+.topTracks button > span:last-child {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+@media (max-width: 760px) {
+  .collectionTools {
+    gap: 8px;
+  }
+  .collectionSearch {
+    flex-basis: 100%;
+  }
+  .collectionTools .soft {
+    font-size: 12px;
+  }
+  footer.expanded .nowExtras .icon {
+    display: inline-flex;
+  }
+  footer.expanded {
+    overflow: auto;
+  }
+  footer.expanded .song .cover {
+    max-height: 32dvh;
+  }
+}

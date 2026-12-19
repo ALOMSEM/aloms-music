@@ -1,0 +1,121 @@
+.dialog.wide:has(.settingsGrid) {
+  width: min(820px, calc(100vw - 28px));
+  max-height: min(86dvh, 880px);
+  padding: 26px;
+}
+.settingsGrid {
+  display: grid;
+  grid-template-columns: 175px minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+.settingsNav {
+  display: grid;
+  gap: 4px;
+  padding-right: 12px;
+  border-right: 1px solid #ffffff18;
+}
+.settingsNav button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  text-align: left;
+  justify-content: flex-start;
+  border-radius: 8px;
+  min-height: 39px;
+  padding: 8px 11px;
+  color: #b9bac6;
+}
+.settingsNav svg {
+  width: 17px;
+  height: 17px;
+}
+.settingsNav button:hover {
+  background: #ffffff0b;
+}
+.settingsNav button.chosen {
+  color: var(--accent);
+  background: #ffffff13;
+  font-weight: 650;
+}
+.settingsContent h3 {
+  margin: 3px 0 11px;
+  font-size: 19px;
+}
+.settingsContent .pref {
+  text-align: left;
+}
+.settingsContent .settingsField {
+  font-size: 14px;
+  min-width: 0;
+}
+.settingsContent .settingsField > span {
+  display: block;
+  min-width: 0;
+  flex: 1;
+  white-space: normal;
+}
+.settingsField small {
+  display: block;
+  color: #a6a6b0;
+  margin-top: 3px;
+  font-size: 12px;
+  line-height: 1.45;
+}
+.settingsContent select {
+  max-width: 48%;
+}
+.settingsField:has(output) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 7px 14px;
+  padding: 12px 0;
+}
+.settingsField output {
+  color: var(--accent);
+  white-space: nowrap;
+}
+.settingsField input[type='range'] {
+  grid-column: 1/-1;
+  width: 100%;
+  height: 24px;
+  padding: 0;
+  accent-color: var(--accent);
+  background-color: transparent;
+}
+.settingsVersion {
+  margin-top: 20px !important;
+  color: var(--muted);
+  font-size: 12px;
+}
+[data-covers='off'] .trackMain .cover {
+  display: none;
+}
+@media (max-width: 680px) {
+  .dialog.wide:has(.settingsGrid) {
+    padding: 19px 15px;
+  }
+  .settingsGrid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 13px;
+  }
+  .settingsNav {
+    display: flex;
+    overflow: auto;
+    scrollbar-width: thin;
+    padding-right: 0;
+    padding-bottom: 7px;
+    border-right: 0;
+    border-bottom: 1px solid #ffffff18;
+  }
+  .settingsNav button {
+    flex: none;
+    min-height: 36px;
+    font-size: 12px;
+    padding: 6px 9px;
+  }
+  .settingsNav svg {
+    width: 14px;
+    height: 14px;
+  }
+}
