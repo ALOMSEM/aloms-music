@@ -53,6 +53,7 @@ function useVideoSearch(query, mode, spanish) {
         ],
         next: result.next,
         limited: result.limited,
+        notice: result.notice,
         pending: false,
         failed: false,
       }))
@@ -233,9 +234,11 @@ export function Videos({
               placeholder={
                 currentMode === 'companion'
                   ? 'Escribe la consulta para YTDLnis'
-                  : searchable
-                    ? 'Buscar por título o tema'
-                    : 'Buscar en mis vídeos'
+                  : currentMode === 'peer'
+                    ? 'Buscar o pegar enlace de PeerTube'
+                    : searchable
+                      ? 'Buscar por título o tema'
+                      : 'Buscar en mis vídeos'
               }
               value={query}
               maxLength={500}
@@ -473,9 +476,9 @@ export function Videos({
                     ? 'No tienes vídeos guardados con ese nombre.'
                     : 'Todavía no tienes vídeos guardados.'
                   : submittedQuery
-                    ? 'No hay vídeos compatibles para esta búsqueda.'
+                    ? remote.notice || 'No hay vídeos compatibles para esta búsqueda.'
                     : currentMode === 'peer'
-                      ? 'Busca vídeos públicos de licencia abierta en PeerTube.'
+                      ? 'Busca vídeos públicos de licencia abierta o pega un enlace de PeerTube.'
                       : 'Busca vídeos de licencia abierta para reproducirlos en ALOMS.'}
               </p>
             )

@@ -76,6 +76,7 @@ export async function testPeerTubeUi(page) {
   const host = 'https://video.blender.org'
   const id = '3d95fb3d-c866-42c8-9db1-fe82f48ccb95'
   const secondId = 'c8a9e611-0d0a-42ba-9bef-7d93bc7d7a11'
+  const shortUUID = '8B5QmoLSS3mWJ4fmZZu3Ye'
   const item = {
     name: 'Spring de prueba',
     uuid: id,
@@ -90,12 +91,14 @@ export async function testPeerTubeUi(page) {
     account: { host: 'video.blender.org' },
     channel: { displayName: 'Canal de prueba' },
   }
-  const expanded = { ...item, state: { id: 1 }, embedPath: '/videos/embed/8B5QmoLSS3mWJ4fmZZu3Ye' }
+  const expanded = { ...item, shortUUID, state: { id: 1 }, embedPath: '/videos/embed/' + shortUUID }
   const withCORS = { 'Access-Control-Allow-Origin': '*' }
   let spanishRequested = false
+  let searchCalls = 0
   await page.route(
     /https:\/\/(sepiasearch\.org|video\.blender\.org|tilvids\.com|video\.hardlimit\.com|tube-sciences-technologies\.apps\.education\.fr)\/api\/v1\/search\/videos\?/,
     (route) => {
+      searchCalls++
       const url = new URL(route.request().url())
       if (url.hostname !== 'sepiasearch.org')
         return route.fulfill({ json: { data: [], total: 0 }, headers: withCORS })
@@ -129,6 +132,12 @@ export async function testPeerTubeUi(page) {
   await page.route(host + '/api/v1/videos/' + id, (route) =>
     route.fulfill({ json: expanded, headers: withCORS }),
   )
+  let shortCalls = 0
+  await page.route(host + '/api/v1/videos/' + shortUUID + '**', (route) => {
+    shortCalls++
+    assert.equal(new URL(route.request().url()).search, '')
+    return route.fulfill({ json: expanded, headers: withCORS })
+  })
   await page.route(host + '/api/v1/videos/' + secondId, (route) =>
     route.fulfill({
       json: { ...expanded, uuid: secondId, privacy: { id: 3 } },
@@ -169,8 +178,22 @@ export async function testPeerTubeUi(page) {
     .waitFor()
   assert.equal(await frame.count(), 0)
   await button('Cerrar vídeo').click()
+  const searches = searchCalls
+  await search.fill(host + '/w/' + shortUUID + '?t=10s')
+  await search.press('Enter')
+  await button('Abrir vídeo Spring de prueba').waitFor()
+  assert.equal(await page.locator('.videoCard').count(), 1)
+  assert.equal(shortCalls, 1)
+  await search.fill(host + '/videos/watch/' + secondId)
+  await search.press('Enter')
+  await page.getByText('Este enlace no apunta a un vídeo público de licencia abierta disponible en ALOMS.').waitFor()
+  await search.fill('https://example.org/w/' + shortUUID)
+  await search.press('Enter')
+  await page.getByText('Usa un enlace de vídeo de un servidor compatible de PeerTube.').waitFor()
+  assert.equal(await page.locator('.videoCard').count(), 0)
+  assert.equal(searchCalls, searches)
   console.log(
-    'PeerTube: idioma español, dominios y licencias verificados, reproductor sin P2P y pantalla completa',
+    'PeerTube: búsqueda, enlaces, licencias, pantalla completa y aislamiento de enlaces incompatibles verificados',
   )
 }
 
