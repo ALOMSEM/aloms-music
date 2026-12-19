@@ -5,12 +5,15 @@ const formats = new Map([
   ['mov', 'video/quicktime'],
   ['mkv', 'video/x-matroska'],
 ])
-export const videoAccept = 'video/mp4,video/webm,video/quicktime,video/x-matroska,.mp4,.m4v,.webm,.mov,.mkv'
+export const videoAccept =
+  'video/mp4,video/webm,video/quicktime,video/x-matroska,.mp4,.m4v,.webm,.mov,.mkv'
 
 export function videoType(name = '', type = '') {
   if (type?.startsWith('audio/')) return ''
-  return formats.get(name?.split('.').pop()?.toLowerCase()) ||
+  return (
+    formats.get(name?.split('.').pop()?.toLowerCase()) ||
     ([...formats.values()].includes(type) ? type : '')
+  )
 }
 
 let connection
@@ -49,22 +52,31 @@ async function transaction(stores, mode, action) {
   })
 }
 
-export const listVideos = () => transaction('records', 'readonly', (tx) => tx.objectStore('records').getAll())
-export const readVideo = (id) => transaction('media', 'readonly', (tx) => tx.objectStore('media').get(id))
+export const listVideos = () =>
+  transaction('records', 'readonly', (tx) => tx.objectStore('records').getAll())
+export const readVideo = (id) =>
+  transaction('media', 'readonly', (tx) => tx.objectStore('media').get(id))
 
-export async function writeVideo(file) {
+export async function writeVideo(file, clip) {
   const type = videoType(file.name, file.type)
   if (!type || !file.size) throw new Error('Archivo de vídeo incompatible')
   const record = {
-    id: 'local:' + crypto.randomUUID(),
-    title: file.name.replace(/\.[^.]+$/, '') || file.name,
+    id: 'local:' + (clip?.id || crypto.randomUUID()),
+    title: clip?.title || file.name.replace(/\.[^.]+$/, '') || file.name,
     fileName: file.name,
     size: file.size,
     date: Date.now(),
   }
+  if (clip) {
+    record.seconds = clip.seconds
+    record.author = clip.author
+    record.source = clip.source
+    record.license = clip.license
+    record.licenseUrl = clip.licenseUrl
+  }
   await transaction(['records', 'media'], 'readwrite', (tx) => {
-    tx.objectStore('records').add(record)
-    tx.objectStore('media').add(file.slice(0, file.size, type), record.id)
+    tx.objectStore('records').put(record)
+    tx.objectStore('media').put(file.slice(0, file.size, type), record.id)
   })
   return record
 }

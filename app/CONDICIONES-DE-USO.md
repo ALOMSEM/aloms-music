@@ -1,6 +1,6 @@
 # Condiciones de uso de ALOMS MUSIC
 
-Estas condiciones describen el uso de la beta 1.15 de ALOMS MUSIC en Windows y Android.
+Estas condiciones describen el uso de la beta 1.16 de ALOMS MUSIC en Windows y Android.
 
 ## Aplicación y código
 
@@ -10,7 +10,7 @@ Puedes usar la app gratis, sin cuenta propia ni suscripción. El código de ALOM
 
 Importa archivos que tengas derecho a usar. Si guardas, compartes o publicas una copia de contenido ajeno, respeta la licencia indicada por la fuente. Según la licencia, puede incluir atribución al autor y condiciones para distribuir una adaptación. Los créditos y el enlace a la ficha original se muestran donde está disponible esa información. [Licencias Creative Commons](https://creativecommons.org/cc-licenses/)
 
-En **Vídeos → PeerTube**, ALOMS muestra vídeos públicos compatibles con licencias abiertas. El catálogo depende de los servidores incluidos y de la disponibilidad de cada vídeo. Los enlaces compatibles se abren mediante el reproductor oficial con el intercambio P2P desactivado. Los servidores externos tienen sus propias condiciones y políticas. [Documentación de PeerTube](https://docs.joinpeertube.org/api/embed-player) · [Créditos y privacidad](CREDITOS-Y-PRIVACIDAD.md#vídeos-y-letras)
+En **Vídeos → En abierto**, ALOMS muestra archivos públicos con licencia compatible y reproduce el vídeo publicado por su fuente. La disponibilidad depende del catálogo. Las copias guardadas conservan el enlace a la ficha y su licencia. [Créditos y privacidad](CREDITOS-Y-PRIVACIDAD.md#vídeos-y-letras)
 
 ## Datos y soporte
 

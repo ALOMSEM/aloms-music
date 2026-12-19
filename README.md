@@ -1,15 +1,15 @@
 # ALOMS MUSIC
 
-Reproductor de código abierto para Windows y Android. Escucha música, mira vídeos de PeerTube dentro de ALOMS y organiza tus archivos en una biblioteca local. La app funciona sin anuncios, cuenta propia ni cuota de reproducción.
+Reproductor de código abierto para Windows y Android. Escucha música, mira vídeos de licencia abierta y organiza tus archivos en una biblioteca local. La app funciona sin anuncios, cuenta propia ni cuota de reproducción.
 
 ## Descargar
 
-La [beta 1.15](https://github.com/ALOMSEM/aloms-music/releases/tag/v1.15) incluye ambos archivos, sus huellas SHA-256 y el código fuente.
+En [versiones publicadas](https://github.com/ALOMSEM/aloms-music/releases) encontrarás ambos archivos, sus huellas SHA-256 y el código fuente.
 
 | Plataforma | Archivo | Requisitos |
 | --- | --- | --- |
-| Windows | [Ejecutable portátil](https://github.com/ALOMSEM/aloms-music/releases/download/v1.15/ALOMS-MUSIC-1.15-windows-x64.exe) | Windows 10 u 11 de 64 bits, .NET Framework 4.8 y WebView2 Evergreen |
-| Android | [APK firmado](https://github.com/ALOMSEM/aloms-music/releases/download/v1.15/ALOMS-MUSIC-1.15-android.apk) | Android 8 o posterior y Android System WebView actualizado |
+| Windows | Ejecutable portátil (.exe) | Windows 10 u 11 de 64 bits, .NET Framework 4.8 y WebView2 Evergreen |
+| Android | APK firmado | Android 8 o posterior y Android System WebView actualizado |
 
 En Windows, cierra ALOMS y sustituye el ejecutable anterior. El archivo portátil carece de firma de editor. En Android, abre el APK para actualizar una instalación oficial anterior. Ambas actualizaciones conservan la biblioteca local. [Guía de instalación y actualización](app/INSTRUCCIONES.md#empezar)
 
@@ -17,8 +17,8 @@ En Windows, cierra ALOMS y sustituye el ejecutable anterior. El archivo portáti
 
 - **Música abierta** incluye una colección inicial con créditos y licencia por grabación. **Buscar** encuentra grabaciones completas, artistas y álbumes. **Fichas** muestra referencias con enlace a sus fuentes.
 - **Importar** añade archivos propios y copias de playlists. **Descargas** conserva las grabaciones autorizadas en el dispositivo y ofrece opciones de formato y calidad.
-- **Vídeos → PeerTube** busca por título o tema. También puedes pegar un enlace de un servidor compatible y pulsar **Buscar**. Elige un resultado para verlo a pantalla completa dentro de ALOMS. El filtro **Español** se aplica al buscar por texto.
-- **En abierto** consulta Wikimedia Commons. **Mis vídeos** abre archivos locales sin conexión. En Android también puedes pasar una consulta a YTDLnis y compartir con ALOMS un archivo que ya esté guardado.
+- **Vídeos → En abierto** busca por título o tema. También puedes pegar un enlace a una ficha compatible y pulsar **Buscar**. Abre un resultado para verlo a pantalla completa y usa **Guardar vídeo** para tener una copia local.
+- **Mis vídeos** abre tus archivos importados y las copias guardadas, con sus créditos si proceden del catálogo.
 - **Letra** muestra letras sincronizadas o archivos LRC y TXT en modo de lectura.
 
 ## Uso, privacidad y licencias

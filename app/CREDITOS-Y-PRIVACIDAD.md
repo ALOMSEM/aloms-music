@@ -1,4 +1,4 @@
-# Créditos y privacidad de ALOMS MUSIC 1.15
+# Créditos y privacidad de ALOMS MUSIC 1.16
 
 ## Tu biblioteca
 
@@ -23,9 +23,7 @@ Cada grabación abierta enlaza a su ficha de origen y su licencia desde el menú
 
 ## Vídeos y letras
 
-**PeerTube** envía las búsquedas por texto a Sepia Search y a una selección de servidores de PeerTube. Si pegas un enlace compatible, ALOMS consulta el identificador de vídeo únicamente en el servidor de ese enlace, sin enviar sus parámetros ni su fragmento. Al reproducir un vídeo, el servidor recibe la solicitud de reproducción mediante el reproductor oficial, con P2P desactivado. Los vídeos que aparecen son públicos y tienen una licencia abierta indicada por la fuente. [Documentación de PeerTube](https://docs.joinpeertube.org/api/embed-player)
-
-**En abierto** envía la consulta a Wikimedia Commons, que proporciona archivos con licencias abiertas. En Android, al pulsar **Copiar y abrir YTDLnis**, ALOMS guarda la consulta en el portapapeles del dispositivo y abre la aplicación instalada. La consulta se envía al proveedor configurado en YTDLnis cuando buscas allí. Las miniaturas y los vídeos se solicitan al abrir la sección o el reproductor. Cada ficha muestra el crédito, la licencia y el enlace a la obra original. El ahorro de datos omite las miniaturas externas y la precarga de vídeo.
+**En abierto** envía a Wikimedia Commons el texto de búsqueda o el nombre del archivo obtenido de una ficha compatible. El enlace pegado se procesa en el dispositivo y se omiten sus parámetros y fragmentos. Las miniaturas, la reproducción y las copias guardadas se solicitan a la fuente pública del archivo. Cada copia conserva el crédito, la licencia y el enlace original en **Mis vídeos**. El ahorro de datos omite las miniaturas externas y la precarga de vídeo. [Licencias y reutilización de Wikimedia Commons](https://commons.wikimedia.org/wiki/Commons:Reusing_content_outside_Wikimedia/en)
 
 Si **Letras en línea** está habilitado, al abrir Letra ALOMS envía el título, artista y, cuando están disponibles para la consulta exacta, el álbum y la duración a [LRCLIB](https://lrclib.net/docs). La app conserva los resultados en memoria durante la sesión. Las consultas de letras se desactivan en modo sin conexión y sesión privada. Los archivos LRC y TXT que adjuntas se guardan en el dispositivo.
 

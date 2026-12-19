@@ -19,6 +19,27 @@ function mediaUrl(href) {
   return url && /\.(webm|mp4)$/i.test(new URL(url).pathname) ? url : ''
 }
 
+export function isVideoLink(value) {
+  return /^(?:[a-z][a-z\d+.-]*:\/\/|www\.|https?:)/i.test(value.trim())
+}
+
+function linkedTitle(value) {
+  const page = publicUrl(value, ['commons.wikimedia.org'], '/wiki/')
+  const media = publicUrl(value, ['upload.wikimedia.org'], '/wikipedia/commons/')
+  try {
+    if (page) return decodeURIComponent(new URL(page).pathname.slice('/wiki/'.length))
+    if (media) {
+      const file = new URL(media).pathname.match(
+        /^\/wikipedia\/commons\/(?:transcoded\/)?[a-f0-9]\/[a-f0-9]{2}\/([^/]+)(?:\/[^/]+\.(?:webm|mp4))?$/i,
+      )?.[1]
+      if (file) return 'File:' + decodeURIComponent(file)
+    }
+  } catch {
+    return ''
+  }
+  return ''
+}
+
 function clip(page) {
   const file = page.videoinfo?.[0]
   if (
@@ -38,7 +59,9 @@ function clip(page) {
     .replace(/\.[a-z0-9]+$/i, '')
     .replaceAll('_', ' ')
   const tags = videoWords(
-    [fileTitle, meta?.Categories?.value, mediaText(meta?.ImageDescription?.value)].filter(Boolean).join(' '),
+    [fileTitle, meta?.Categories?.value, mediaText(meta?.ImageDescription?.value)]
+      .filter(Boolean)
+      .join(' '),
   )
   if (!fileTitle || !topics.test(tags) || blocked.test(tags)) return null
   const source = publicUrl(file.descriptionurl, ['commons.wikimedia.org'], '/wiki/File:')
@@ -48,12 +71,13 @@ function clip(page) {
     .filter((item) => item.height >= 240 && item.height <= 480)
     .sort((a, b) => b.height - a.height)[0]
   const original = mediaUrl(file.url)
-  const url = standard ? mediaUrl(standard.src) : original
+  const url = (standard && mediaUrl(standard.src)) || original || mediaUrl(variants[0]?.src)
   if (!url) return null
   return {
     id: 'commons:' + page.pageid,
     title: fileTitle,
-    author: mediaText(meta?.Artist?.value || meta?.Credit?.value).slice(0, 160) || 'Créditos en la ficha',
+    author:
+      mediaText(meta?.Artist?.value || meta?.Credit?.value).slice(0, 160) || 'Créditos en la ficha',
     seconds: file.duration,
     poster: publicUrl(
       file.thumburl,
@@ -64,6 +88,7 @@ function clip(page) {
     license: license.label,
     licenseUrl: license.href,
     url,
+    fileType: new URL(url).pathname.toLowerCase().endsWith('.mp4') ? 'video/mp4' : 'video/webm',
   }
 }
 
@@ -82,7 +107,6 @@ export async function searchVideos(query, cursor, signal) {
     .replace(/[^\p{L}\p{N}]+/gu, ' ')
     .trim()
     .slice(0, 140)
-  if (q.length < 2) return { items: [], next: null }
   const params = new URLSearchParams({
     action: 'query',
     prop: 'videoinfo',
@@ -93,6 +117,37 @@ export async function searchVideos(query, cursor, signal) {
     formatversion: '2',
     origin: '*',
   })
+  async function get(request) {
+    const response = await fetch(endpoint + '?' + request, {
+      credentials: 'omit',
+      redirect: 'error',
+      signal,
+    })
+    if (response.status === 429) throw new Error('El catálogo limita las búsquedas temporalmente')
+    if (!response.ok) throw new Error('Búsqueda de vídeos no disponible')
+    return response.json()
+  }
+  if (isVideoLink(query)) {
+    const title = linkedTitle(query.trim())
+    if (!/^File:[^|/\\\x00-\x1f]+\.(?:webm|mp4|ogv|ogg|mov)$/i.test(title))
+      return {
+        items: [],
+        next: null,
+        notice: 'Pega el enlace de una ficha de vídeo del catálogo abierto.',
+      }
+    params.set('titles', title)
+    const data = await get(params)
+    if (data.error) throw new Error('Búsqueda de vídeos no disponible')
+    const item = clip(data.query?.pages?.[0] || {})
+    return item
+      ? { items: [item], next: null }
+      : {
+          items: [],
+          next: null,
+          notice: 'El enlace no contiene un vídeo disponible con una licencia compatible.',
+        }
+  }
+  if (q.length < 2) return { items: [], next: null }
   const topic = collections.find(([pattern]) => pattern.test(videoWords(q)))?.[1]
   async function load(kind, token) {
     const request = new URLSearchParams(params)
@@ -109,14 +164,13 @@ export async function searchVideos(query, cursor, signal) {
             }
           : { gsrsearch: q + ' filetype:video', gsrnamespace: '6', gsroffset: '0', gsrlimit: '14' }
     for (const [name, value] of Object.entries(fields)) request.set(name, value)
-    const continuation = { search: 'gsroffset', categorymembers: 'gcmcontinue', allpages: 'gapcontinue' }[
-      kind
-    ]
+    const continuation = {
+      search: 'gsroffset',
+      categorymembers: 'gcmcontinue',
+      allpages: 'gapcontinue',
+    }[kind]
     if (token) request.set(continuation, token)
-    const response = await fetch(endpoint + '?' + request, { credentials: 'omit', signal })
-    if (response.status === 429) throw new Error('El catálogo limita las búsquedas temporalmente')
-    if (!response.ok) throw new Error('Búsqueda de vídeos no disponible')
-    const data = await response.json()
+    const data = await get(request)
     if (data.error?.code === 'cirrussearch-too-busy-error' && kind === 'search' && !token)
       return load(topic ? 'categorymembers' : 'allpages')
     if (data.error) throw new Error('Búsqueda de vídeos no disponible')
@@ -133,4 +187,50 @@ export async function searchVideos(query, cursor, signal) {
     }
   }
   return load(cursor?.kind || 'search', cursor?.token)
+}
+
+const maximumVideoBytes = 150 * 1024 * 1024
+
+export async function fetchOpenVideo(item, signal, onProgress) {
+  const source = mediaUrl(item.url)
+  if (!source || !/^commons:\d+$/.test(item.id) || !item.licenseUrl)
+    throw new Error('La fuente no ofrece una copia guardable.')
+  const response = await fetch(source, { credentials: 'omit', redirect: 'error', signal })
+  const type = response.headers.get('Content-Type')?.split(';')[0]
+  if (response.status !== 200 || !response.body || type !== item.fileType)
+    throw new Error('La fuente no devolvió un vídeo completo compatible.')
+  const total = Number(response.headers.get('Content-Length'))
+  const tooLarge = () => new Error('El vídeo supera los 150 MB por archivo.')
+  if (total > maximumVideoBytes) {
+    await response.body.cancel()
+    throw tooLarge()
+  }
+  const reader = response.body.getReader()
+  const chunks = []
+  let bytes = 0
+  let reported = -1
+  try {
+    for (;;) {
+      const { done, value } = await reader.read()
+      if (done) break
+      bytes += value.byteLength
+      if (bytes > maximumVideoBytes) {
+        await reader.cancel()
+        throw tooLarge()
+      }
+      chunks.push(value)
+      const percent = total > 0 ? Math.min(100, Math.floor((bytes / total) * 100)) : null
+      if (percent !== reported) {
+        reported = percent
+        onProgress(percent)
+      }
+    }
+  } finally {
+    reader.releaseLock()
+  }
+  signal.throwIfAborted()
+  if (!bytes || (total > 0 && bytes !== total))
+    throw new Error('La copia quedó incompleta. Vuelve a intentarlo.')
+  const extension = type === 'video/mp4' ? '.mp4' : '.webm'
+  return new File(chunks, item.title + extension, { type })
 }

@@ -19,7 +19,6 @@ public final class Player extends Activity {
     private static final String HOST = "appassets.androidplatform.net";
     private static final String ORIGIN = "https://" + HOST;
     private static final String HOME = ORIGIN + "/index.html";
-    private static final String VIDEO_COMPANION = "com.deniscerri.ytdl";
     private static final int PICK_AUDIO = 112;
     private static final int SAVE_PLAYLISTS = 113;
     private byte[] exportBytes;
@@ -93,7 +92,7 @@ public final class Player extends Activity {
                 Uri uri = req.getUrl();
                 if(HOME.equals(uri.toString()))return false;
                 String host=uri.getHost();
-                if("https".equals(uri.getScheme()) && (isMusic(uri)||isPeerTubeSource(uri)||"www.deezer.com".equals(host)||"open.spotify.com".equals(host)||"accounts.spotify.com".equals(host)||"www.jamendo.com".equals(host)||"commons.wikimedia.org".equals(host)||"creativecommons.org".equals(host)||"audius.co".equals(host)||"www.spotify.com".equals(host))){
+                if("https".equals(uri.getScheme()) && (isMusic(uri)||"www.deezer.com".equals(host)||"open.spotify.com".equals(host)||"accounts.spotify.com".equals(host)||"www.jamendo.com".equals(host)||"commons.wikimedia.org".equals(host)||"creativecommons.org".equals(host)||"audius.co".equals(host)||"www.spotify.com".equals(host))){
                     try{startActivity(new Intent(Intent.ACTION_VIEW,uri));}
                     catch(ActivityNotFoundException e){Toast.makeText(Player.this,"No hay navegador disponible",Toast.LENGTH_SHORT).show();}
                 }
@@ -156,7 +155,6 @@ public final class Player extends Activity {
                         JSONObject info=new JSONObject(value);
                         if(info.has("deck")){deck.handle(info);return;}
                         if(info.has("exportPlaylists")){exportPlaylists(info.getString("exportPlaylists"));return;}
-                        if(info.has("openVideoCompanion")){openVideoCompanion(info.getString("openVideoCompanion"));return;}
                         boolean playing=info.getBoolean("playing");
                         Intent intent=new Intent(Player.this,MusicService.class);
                         intent.putExtra("title",info.optString("title")).putExtra("artist",info.optString("artist")).putExtra("playing",playing);
@@ -174,12 +172,6 @@ public final class Player extends Activity {
     @Override protected void onNewIntent(Intent intent){
         super.onNewIntent(intent);
         receive(intent);
-    }
-    private boolean isPeerTubeSource(Uri uri){
-        String path=uri.getPath(), host=uri.getHost();
-        if(uri.getPort()!=-1 || uri.getUserInfo()!=null || path==null || !path.startsWith("/videos/watch/"))return false;
-        return "video.blender.org".equals(host)||"tilvids.com".equals(host)||"framatube.org".equals(host)||
-            "video.hardlimit.com".equals(host)||"tube-sciences-technologies.apps.education.fr".equals(host);
     }
     private boolean isMusic(Uri uri){
         return "https".equals(uri.getScheme()) && ("music.youtube.com".equals(uri.getHost()) ||
@@ -311,32 +303,6 @@ public final class Player extends Activity {
     }
     private WebResourceResponse missing(){
         return new WebResourceResponse("text/plain","UTF-8",404,"Not found",null,new ByteArrayInputStream(new byte[0]));
-    }
-    private void openVideoCompanion(String value){
-        Intent launch=getPackageManager().getLaunchIntentForPackage(VIDEO_COMPANION);
-        if(launch==null){
-            Toast.makeText(this,"YTDLnis no está disponible en este dispositivo",Toast.LENGTH_SHORT).show();
-            return;
-        }
-        String query=value.trim();
-        if(query.length()>500)return;
-        try{
-            if(!query.isEmpty()){
-                ClipboardManager clipboard=getSystemService(ClipboardManager.class);
-                if(clipboard==null){
-                    Toast.makeText(this,"No se pudo copiar la consulta",Toast.LENGTH_SHORT).show();
-                    return;
-                }
-                ClipData clip=ClipData.newPlainText("Búsqueda de ALOMS MUSIC",query);
-                PersistableBundle extras=new PersistableBundle();
-                extras.putBoolean(ClipDescription.EXTRA_IS_SENSITIVE,true);
-                clip.getDescription().setExtras(extras);
-                clipboard.setPrimaryClip(clip);
-            }
-            startActivity(launch);
-        }catch(ActivityNotFoundException|SecurityException ex){
-            Toast.makeText(this,"No se pudo abrir YTDLnis",Toast.LENGTH_SHORT).show();
-        }
     }
     private void exportPlaylists(String json){
         byte[] bytes=json.getBytes(java.nio.charset.StandardCharsets.UTF_8);

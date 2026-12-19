@@ -129,28 +129,18 @@
   cursor: default;
   transform: none;
 }
-.videoLanguage {
-  display: inline-flex;
+.videoTransfer {
+  display: flex;
+  justify-content: space-between;
   align-items: center;
-  gap: 9px;
-  margin-top: 12px;
-  color: #d3dbd7;
-  font-size: 13px;
-}
-.videoLanguage select {
-  min-height: 37px;
-  padding: 5px 25px 5px 9px;
-  border: 1px solid #ffffff27;
-  border-radius: 8px;
-  background: #101417;
-  color: inherit;
-  font: inherit;
-}
-.videoSearchHint {
-  margin: 10px 0 0;
-  color: #d3dbd7;
-  font-size: 13px;
-  line-height: 1.4;
+  flex-wrap: wrap;
+  gap: 11px;
+  padding: 12px 15px;
+  margin-bottom: 12px;
+  border: 1px solid #ffffff25;
+  border-radius: 12px;
+  background: #1a2221;
+  overflow-wrap: anywhere;
 }
 .videoNow {
   background: #17191c;
@@ -161,7 +151,6 @@
   animation: videoRise 0.24s ease-out both;
 }
 .videoNow video,
-.videoPeerSurface,
 .videoBackdrop {
   display: block;
   width: 100%;
@@ -170,44 +159,15 @@
   object-fit: contain;
   background: #050608;
 }
-.videoPeerSurface {
-  position: relative;
-}
-.videoPeerFrame {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  border: 0;
-}
-.videoNow video:fullscreen,
-.videoPeerSurface:fullscreen {
+.videoNow video:fullscreen {
   max-height: none;
   width: 100%;
   height: 100%;
-}
-.videoExitFullscreen {
-  display: none;
-}
-.videoPeerSurface:fullscreen .videoExitFullscreen {
-  display: grid;
-  place-items: center;
-  position: absolute;
-  top: max(14px, env(safe-area-inset-top));
-  right: max(14px, env(safe-area-inset-right));
-  width: 46px;
-  height: 46px;
-  padding: 0;
-  background: #17191ce8;
 }
 .videoBackdrop {
   display: grid;
   place-items: center;
   color: #747888;
-}
-.videoBackdrop span .lyricSpinner {
-  width: 18px;
-  height: 18px;
 }
 .videoBackdrop svg {
   width: 44px;
@@ -414,10 +374,6 @@
   }
 }
 @media (max-width: 600px) {
-  .videoModes:has(button:nth-child(4)) {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
   .videoHeader {
     margin-top: 4px;
   }

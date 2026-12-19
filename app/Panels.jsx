@@ -565,7 +565,7 @@ export function Preferences({
           )}
         </section>
       </div>
-      <p className="settingsVersion">ALOMS MUSIC · 1.15</p>
+      <p className="settingsVersion">ALOMS MUSIC · 1.16</p>
     </div>
   )
 }
