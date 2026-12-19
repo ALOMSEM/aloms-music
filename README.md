@@ -1,6 +1,6 @@
 # ALOMS MUSIC
 
-Reproductor de código abierto para Windows y Android. Escucha música, mira vídeos de licencia abierta y organiza tus archivos en una biblioteca local. La app funciona sin anuncios, cuenta propia ni cuota de reproducción.
+Reproductor de música de código abierto para Windows y Android. Escucha canciones completas y organiza tus archivos en una biblioteca local. La app funciona sin anuncios ni cuenta propia.
 
 ## Descargar
 
@@ -15,10 +15,8 @@ En Windows, cierra ALOMS y sustituye el ejecutable anterior. El archivo portáti
 
 ## Usar la app
 
-- **Buscar** encuentra canciones completas, artistas y álbumes. Al pulsar una canción se reproduce su archivo. **Fichas** reúne información de catálogo en una pestaña aparte.
+- **Buscar** encuentra canciones completas, artistas y álbumes. Al pulsar una canción se reproduce el audio de esa grabación.
 - **Importar** añade archivos propios y copias de playlists. **Descargas** conserva las grabaciones autorizadas en el dispositivo y ofrece opciones de formato y calidad.
-- **Vídeos → En abierto** busca por título o tema y admite enlaces de fichas compatibles. También puedes pasar de una búsqueda de música a **Vídeos** con el mismo texto. Abre un resultado para verlo a pantalla completa. El botón **Guardar vídeo** aparece cuando la licencia admite una copia.
-- **Mis vídeos** abre tus archivos importados y las copias guardadas, con sus créditos si proceden del catálogo.
 - **Letra** muestra letras sincronizadas o archivos LRC y TXT en modo de lectura.
 
 ## Uso, privacidad y licencias

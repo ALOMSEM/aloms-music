@@ -3,6 +3,7 @@ import { starterMusic } from './openSeed'
 import { matches, normalize } from './catalog'
 import { commonsLicense, mediaText } from './commonsMedia'
 import { netlabelPage } from './netlabelCatalog'
+import { publicMusicPage } from './publicStreaming'
 
 function address(value, allowed) {
   try {
@@ -186,7 +187,7 @@ async function commonsPage(q, page, signal) {
 
 export async function openPage(q, cursor, signal, copiesOnly = false) {
   const first = !cursor || cursor === 1
-  const pages = first ? { index: 1, commons: 1, labels: 1 } : cursor
+  const pages = first ? { index: 1, commons: 1, labels: 1, streaming: 0 } : cursor
   const key = JSON.stringify([normalize(q), pages, copiesOnly])
   const hit = recent.get(key)
   if (hit && Date.now() - hit.time < 300000) return hit.result
@@ -195,11 +196,14 @@ export async function openPage(q, cursor, signal, copiesOnly = false) {
   const fallback = first
     ? starterMusic.filter((t) => !q || matches([t.title, t.artist, t.album, t.tags].join(' '), q))
     : []
-  const sources = Object.entries(pages).filter(([type]) => type === 'index' || q)
+  const sources = Object.entries(pages).filter(([type]) =>
+    type === 'index' || (q && (type !== 'streaming' || !copiesOnly)),
+  )
   const results = await Promise.allSettled(
     sources.map(([type, page]) => {
       if (type === 'commons') return commonsPage(q, page, request)
-      if (type === 'labels') return netlabelPage(q, page, 'audio', request)
+      if (type === 'labels') return netlabelPage(q, page, request)
+      if (type === 'streaming') return publicMusicPage(q, page, request)
       return cooldown <= Date.now()
         ? indexedPage(q, page, request, copiesOnly)
         : Promise.reject(Error('Catálogo ocupado'))

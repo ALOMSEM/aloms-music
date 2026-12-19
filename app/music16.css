@@ -155,3 +155,28 @@
     max-height: 32dvh;
   }
 }
+.lyricTools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+.lyricLines > p {
+  white-space: pre-wrap;
+}
+.lyricSpinner {
+  width: 15px;
+  height: 15px;
+  vertical-align: text-bottom;
+}
+@media (min-width: 761px) {
+  header .search {
+    transition: flex-basis 0.28s ease, height 0.22s ease, box-shadow 0.22s ease;
+  }
+  header .search:focus-within {
+    flex-basis: 670px;
+    height: 46px;
+    box-shadow: 0 0 0 3px #ffffff12;
+  }
+}

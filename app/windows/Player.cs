@@ -14,7 +14,7 @@ using Microsoft.Web.WebView2.WinForms;
 
 [assembly: AssemblyTitle("ALOMS MUSIC")]
 [assembly: AssemblyCompany("ALOMS")]
-[assembly: AssemblyVersion("1.17.0.0")]
+[assembly: AssemblyVersion("1.18.0.0")]
 
 static class Launcher {
     internal static readonly string Root = StorageRoot();
@@ -151,6 +151,8 @@ sealed class PlayerWindow : Form {
 
     internal static bool OpenAudioUri(Uri uri) {
         if(uri.Scheme!="https" || !uri.IsDefaultPort || uri.UserInfo.Length!=0)return false;
+        if(uri.Host=="api.audius.co")
+            return uri.Query.Length==0 && uri.Fragment.Length==0 && Regex.IsMatch(uri.AbsolutePath,@"^/v1/tracks/[A-Za-z0-9]{1,32}/stream$");
         if(Regex.IsMatch(uri.Host,@"^prod-\d+\.storage\.jamendo\.com$")){
             var q=System.Web.HttpUtility.ParseQueryString(uri.Query);
             return uri.AbsolutePath=="/" && Regex.IsMatch(q["trackid"]??"",@"^\d+$") &&
@@ -179,7 +181,7 @@ sealed class PlayerWindow : Form {
             } else if(uri.AbsolutePath=="/open-audio"){
                 Uri source;
                 var file=System.Web.HttpUtility.ParseQueryString(uri.Query)["file"];
-                if(!Uri.TryCreate(file,UriKind.Absolute,out source)||!OpenAudioUri(source))status=403;
+                if(!Uri.TryCreate(file,UriKind.Absolute,out source)||!OpenAudioUri(source)||source.Host=="api.audius.co")status=403;
                 else {
                     using(var response=await AudioClient.GetAsync(source)){
                         var ct=response.Content.Headers.ContentType;
@@ -192,7 +194,7 @@ sealed class PlayerWindow : Form {
                     }
                 }
             } else if (
-                !Regex.IsMatch(uri.AbsolutePath, @"^/(search/(track|album|artist|playlist)|artist/[0-9]+/(top|albums)|playlist/[0-9]+/tracks|album/[0-9]+/tracks|(track|artist|album|playlist)/[0-9]+)$")) {
+                !Regex.IsMatch(uri.AbsolutePath, @"^/(artist/[0-9]+/(top|albums)|playlist/[0-9]+/tracks|album/[0-9]+/tracks|(track|artist|album|playlist)/[0-9]+)$")) {
                 status = 403;
             } else {
                 using (var response = await CatalogClient.GetAsync("https://api.deezer.com" + uri.PathAndQuery)) {
@@ -217,8 +219,8 @@ sealed class PlayerWindow : Form {
     }
     async void Init(object sender, EventArgs e) {
         try {
-            CatalogClient.DefaultRequestHeaders.UserAgent.ParseAdd("ALOMSMusic/1.17");
-            AudioClient.DefaultRequestHeaders.UserAgent.ParseAdd("ALOMSMusic/1.17 (open-licensed audio player)");
+            CatalogClient.DefaultRequestHeaders.UserAgent.ParseAdd("ALOMSMusic/1.18");
+            AudioClient.DefaultRequestHeaders.UserAgent.ParseAdd("ALOMSMusic/1.18 (open-licensed audio player)");
             var options = new CoreWebView2EnvironmentOptions("--autoplay-policy=no-user-gesture-required");
             var env = await CoreWebView2Environment.CreateAsync(null, Path.Combine(Launcher.Root,"Profile"),options);
             await browser.EnsureCoreWebView2Async(env);
@@ -229,23 +231,6 @@ sealed class PlayerWindow : Form {
             view.Settings.IsWebMessageEnabled = true;
             view.Settings.AreHostObjectsAllowed = false;
             view.SetVirtualHostNameToFolderMapping("aloms.local",Path.Combine(Launcher.Files,"web"),CoreWebView2HostResourceAccessKind.Deny);
-            FormBorderStyle savedBorder = FormBorderStyle;
-            FormWindowState savedState = WindowState;
-            var savedBounds = Bounds;
-            view.ContainsFullScreenElementChanged += delegate {
-                if(view.ContainsFullScreenElement){
-                    savedBorder=FormBorderStyle;
-                    savedState=WindowState;
-                    savedBounds=savedState==FormWindowState.Normal?Bounds:RestoreBounds;
-                    FormBorderStyle=FormBorderStyle.None;
-                    WindowState=FormWindowState.Maximized;
-                }else {
-                    WindowState=FormWindowState.Normal;
-                    FormBorderStyle=savedBorder;
-                    Bounds=savedBounds;
-                    WindowState=savedState;
-                }
-            };
             view.NavigationStarting += delegate(object obj, CoreWebView2NavigationStartingEventArgs a){
                 if(a.Uri!=Home){a.Cancel=true;External(a.Uri);}
             };

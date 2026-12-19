@@ -20,7 +20,6 @@ jobs:
       - run: npm ci --prefix app --ignore-scripts
       - run: node app/build.mjs
       - run: node app/public-qa.mjs
-      - run: node app/video-ui-qa.mjs
       - name: Obtener SDK WebView2
         shell: pwsh
         run: nuget install Microsoft.Web.WebView2 -Version 1.0.4022.49 -ExcludeVersion -OutputDirectory sdk -NonInteractive

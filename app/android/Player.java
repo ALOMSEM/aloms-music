@@ -25,8 +25,6 @@ public final class Player extends Activity {
     private WebView web;
     private android.widget.FrameLayout layout;
     private ValueCallback<Uri[]> picker;
-    private View videoFullscreen;
-    private WebChromeClient.CustomViewCallback videoFullscreenCallback;
     private WebMessagePort port;
     private int pageGeneration;
     private NativeDeck deck;
@@ -49,7 +47,7 @@ public final class Player extends Activity {
         if (Build.VERSION.SDK_INT >= 35) {
             layout.setOnApplyWindowInsetsListener((view, insets) -> {
                 android.graphics.Insets edges = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
-                if(videoFullscreen==null)view.setPadding(edges.left,edges.top,edges.right,edges.bottom);
+                view.setPadding(edges.left,edges.top,edges.right,edges.bottom);
                 return WindowInsets.CONSUMED;
             });
         }
@@ -73,7 +71,7 @@ public final class Player extends Activity {
                     try{
                         ContentResolver resolver=getContentResolver();
                         String type=resolver.getType(file);
-                        if(!isMediaType(type))return missing();
+                        if(!isAudioType(type))return missing();
                         return new WebResourceResponse(type,null,resolver.openInputStream(file));
                     }catch(IOException|SecurityException ex){return missing();}
                 }
@@ -104,16 +102,6 @@ public final class Player extends Activity {
             }
         });
         web.setWebChromeClient(new WebChromeClient(){
-            @Override public void onShowCustomView(View view,CustomViewCallback callback) {
-                if(videoFullscreen!=null){callback.onCustomViewHidden();return;}
-                videoFullscreen=view;
-                videoFullscreenCallback=callback;
-                layout.addView(view,new android.widget.FrameLayout.LayoutParams(-1,-1));
-                layout.setPadding(0,0,0,0);
-                web.setVisibility(View.INVISIBLE);
-                getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
-            }
-            @Override public void onHideCustomView(){hideVideoFullscreen();}
             @Override public boolean onShowFileChooser(WebView view,ValueCallback<Uri[]> cb,FileChooserParams params) {
                 if(!HOME.equals(view.getUrl()))return false;
                 if(picker!=null)picker.onReceiveValue(null);
@@ -123,7 +111,7 @@ public final class Player extends Activity {
                 String accept=java.util.Arrays.toString(params.getAcceptTypes());
                 boolean csv=accept.contains("csv"), json=accept.contains("json"),
                     lyrics=accept.contains("text/plain")&&!csv&&!json;
-                select.setType(csv||json||lyrics?"*/*":accept.contains("video/")?"video/*":"audio/*");
+                select.setType(csv||json||lyrics?"*/*":"audio/*");
                 if(csv)select.putExtra(Intent.EXTRA_MIME_TYPES,new String[]{"text/csv","text/plain","application/vnd.ms-excel","text/comma-separated-values","application/octet-stream"});
                 if(json)select.putExtra(Intent.EXTRA_MIME_TYPES,new String[]{"application/json","text/plain","application/octet-stream"});
                 select.putExtra(Intent.EXTRA_ALLOW_MULTIPLE,!csv&&!json&&!lyrics);
@@ -177,11 +165,11 @@ public final class Player extends Activity {
         return "https".equals(uri.getScheme()) && ("music.youtube.com".equals(uri.getHost()) ||
             "www.youtube.com".equals(uri.getHost()) || "m.youtube.com".equals(uri.getHost()));
     }
-    private static boolean isMediaType(String type){
-        return type!=null&&(type.startsWith("audio/")||type.startsWith("video/"));
+    private static boolean isAudioType(String type){
+        return type!=null&&type.startsWith("audio/");
     }
     private void receive(Intent intent){
-        if(isMediaType(intent.getType())){
+        if(isAudioType(intent.getType())){
             if(Intent.ACTION_SEND_MULTIPLE.equals(intent.getAction())){
                 ArrayList<Uri> files=intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM);
                 if(files!=null)incoming.addAll(files);
@@ -189,8 +177,6 @@ public final class Player extends Activity {
                 Uri file=intent.getParcelableExtra(Intent.EXTRA_STREAM);
                 if(file!=null)incoming.add(file);
                 else if(intent.getClipData()!=null&&intent.getClipData().getItemCount()>0)incoming.add(intent.getClipData().getItemAt(0).getUri());
-            }else if(Intent.ACTION_VIEW.equals(intent.getAction())&&intent.getType().startsWith("video/")){
-                incoming.add(intent.getData());
             }
             if(port!=null)deliver();
             return;
@@ -214,7 +200,7 @@ public final class Player extends Activity {
                 String type;
                 try{type=getContentResolver().getType(file);}
                 catch(RuntimeException ignored){continue;}
-                if(!isMediaType(type))continue;
+                if(!isAudioType(type))continue;
                 String name=file.getLastPathSegment();
                 try(android.database.Cursor cursor=getContentResolver().query(file,new String[]{android.provider.OpenableColumns.DISPLAY_NAME},null,null,null)){
                     if(cursor!=null&&cursor.moveToFirst())name=cursor.getString(0);
@@ -223,7 +209,6 @@ public final class Player extends Activity {
                     JSONObject info=new JSONObject();
                     info.put("path",path);
                     info.put("name",name);
-                    info.put("kind",type.startsWith("video/")?"video":"audio");
                     list.put(info);
                     shared.put(path,file);
                 }catch(JSONException ignored){}
@@ -239,6 +224,8 @@ public final class Player extends Activity {
         if(!"https".equals(uri.getScheme())||uri.getUserInfo()!=null||uri.getPort()!=-1)return false;
         String host=uri.getHost(), path=uri.getPath();
         if(host==null||path==null)return false;
+        if("api.audius.co".equals(host))
+            return uri.getQuery()==null&&uri.getFragment()==null&&path.matches("/v1/tracks/[A-Za-z0-9]{1,32}/stream");
         if(host.matches("prod-[0-9]+\\.storage\\.jamendo\\.com")){
             String id=uri.getQueryParameter("trackid"),format=uri.getQueryParameter("format");
             return "/".equals(path)&&id!=null&&id.matches("[0-9]+")&&format!=null&&format.matches("mp3[12]");
@@ -250,7 +237,8 @@ public final class Player extends Activity {
 
     private WebResourceResponse openAudio(Uri request){
         String address=request.getQueryParameter("file");
-        if(address==null || address.length()>4096 || !openAudioUri(Uri.parse(address)))return missing();
+        if(address==null || address.length()>4096 || !openAudioUri(Uri.parse(address)) ||
+            "api.audius.co".equals(Uri.parse(address).getHost()))return missing();
         HttpURLConnection conn=null;
         try{
             conn=(HttpURLConnection)new URL(address).openConnection();
@@ -277,7 +265,7 @@ public final class Player extends Activity {
     private WebResourceResponse catalog(Uri uri){
         String path = uri.getEncodedPath();
         if("/open-audio".equals(path))return openAudio(uri);
-        if(path==null || !path.matches("/(search/(track|album|artist|playlist)|artist/[0-9]+/(top|albums)|playlist/[0-9]+/tracks|album/[0-9]+/tracks|(track|artist|album|playlist)/[0-9]+)"))return missing();
+        if(path==null || !path.matches("/(artist/[0-9]+/(top|albums)|playlist/[0-9]+/tracks|album/[0-9]+/tracks|(track|artist|album|playlist)/[0-9]+)"))return missing();
         HttpURLConnection conn=null;
         try {
             String query = uri.getEncodedQuery();
@@ -347,19 +335,7 @@ public final class Player extends Activity {
     void control(String action){
         if(web!=null)web.evaluateJavascript("window.amControl && window.amControl("+JSONObject.quote(action)+")",null);
     }
-    private void hideVideoFullscreen(){
-        if(videoFullscreen==null)return;
-        layout.removeView(videoFullscreen);
-        videoFullscreen=null;
-        WebChromeClient.CustomViewCallback callback=videoFullscreenCallback;
-        videoFullscreenCallback=null;
-        web.setVisibility(View.VISIBLE);
-        getWindow().getDecorView().setSystemUiVisibility(0);
-        layout.requestApplyInsets();
-        callback.onCustomViewHidden();
-    }
     @Override public void onBackPressed(){
-        if(videoFullscreen!=null){hideVideoFullscreen();return;}
         web.evaluateJavascript("window.amBack && window.amBack()",value -> {
             if(!"true".equals(value))moveTaskToBack(true);
         });
@@ -371,7 +347,6 @@ public final class Player extends Activity {
         }
         if(port!=null)port.close();
         if(picker!=null)picker.onReceiveValue(null);
-        hideVideoFullscreen();
         deck.close();
         web.destroy();
         web=null;

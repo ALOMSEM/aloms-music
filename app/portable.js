@@ -1,4 +1,5 @@
 import { isOpenAudioUrl } from './openSources'
+import { isPublicStreamUrl } from './publicStreaming'
 
 const MAX_BYTES = 380000
 const validId = /^(local[a-f\d]{64}|ep[0-4]|yt[A-Za-z0-9_-]{11}|dz\d+|au[A-Za-z0-9_-]{1,32}|ov[a-f\d-]{36}|ia:[A-Za-z0-9._-]{1,100}:[^:\s/?#]{1,250})$/
@@ -24,7 +25,16 @@ function safeTrack(t) {
     seconds: Math.max(0, Math.min(86400, Number(t.seconds) || 0)),
     explicit: !!t.explicit,
   }
-  if (t.id.startsWith('au')) return { ...info, source: 'audius', downloadable: false }
+  if (t.id.startsWith('au')) {
+    const stream = t.provider === 'audius_public' && isPublicStreamUrl(t.url, t.id)
+    return {
+      ...info, source: 'audius', downloadable: false,
+      ...(stream && {
+        provider: 'audius_public', url: t.url, format: 'MP3',
+        link: https(t.link, (u) => u.host === 'audius.co'),
+      }),
+    }
+  }
   if ((t.id.startsWith('ov') && uuid.test(t.id.slice(2))) || t.id.startsWith('ia:')) {
     const url = isOpenAudioUrl(t.url) ? t.url : ''
     const license = https(t.license, (u) => u.host === 'creativecommons.org')

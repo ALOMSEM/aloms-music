@@ -66,14 +66,7 @@ function track(x, album) {
     number: x.track_position,
     explicit: !!x.explicit_lyrics,
     link: 'https://www.deezer.com/track/' + x.id,
-    url: x.preview || '',
-    fetched: Date.now(),
-    preview: !!x.preview,
   }
-}
-export async function freshPreview(song) {
-  if (song.url && Date.now() - song.fetched < 180000) return song.url
-  return (await get('track/' + song.id.slice(2))).preview
 }
 export function normalize(text) {
   return norm(text)
@@ -101,20 +94,6 @@ export function rank(items, q) {
     return { item, score: score - index * 0.65 }
   })
   return scores.sort((a, b) => b.score - a.score).map((x) => x.item)
-}
-const limits = { track: 40, artist: 14, album: 18, playlist: 12 }
-export async function dzPage(q, type, offset, signal) {
-  const limit = limits[type]
-  const response = await get('search/' + type, { q, limit, index: offset }, signal)
-  const batch = response.data || []
-  const items = batch.map((x) => {
-    if (type !== 'track') return group(x, type)
-    return { ...track(x), url: '', preview: false }
-  })
-  return {
-    items: rank(items, q),
-    next: batch.length && offset + batch.length < response.total ? offset + batch.length : null,
-  }
 }
 export async function discography(id, offset = 0) {
   const data = await get('artist/' + id + '/albums', { limit: 60, index: offset })

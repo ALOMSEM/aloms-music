@@ -2,6 +2,7 @@ import { parseBlob } from 'music-metadata'
 import { audioDetails } from './rimusic'
 import { basicAudioFormat, makeMp3, sampleRates } from './audioQuality'
 import { isOpenAudioUrl, openDownloadAllowed } from './openSources'
+import { isPublicStreamUrl } from './publicStreaming'
 
 export const genres = ['Phonk', 'Hip hop', 'Techno', 'Reggaetón', 'House', 'Lo-fi']
 export const norm = (s) =>
@@ -21,7 +22,9 @@ export const remote = (t) =>
   t?.source === 'audius' || sample(t) || t?.source === 'youtube' || t?.source === 'openverse'
 export const playable = (t) =>
   t?.source === 'local' ||
-  (t?.source === 'audius' && (t.storage === 'saved' || t.storage === 'cache')) ||
+  (t?.source === 'audius' &&
+    (t.storage === 'saved' || t.storage === 'cache' ||
+      (t.provider === 'audius_public' && isPublicStreamUrl(t.url, t.id)))) ||
   (t?.source === 'openverse' && isOpenAudioUrl(t.url))
 export const canSave = openDownloadAllowed
 export const saved = (t) => !!t && (!remote(t) || t.storage === 'saved')
@@ -70,7 +73,7 @@ async function thumbnail(picture) {
   return canvas.toDataURL('image/jpeg', 0.84)
 }
 export async function inspect(file) {
-  if (!/\.(mp3|wav|flac|aac|ogg|m4a|opus|oga|webm|mp4)$/i.test(file.name) && !file.type.startsWith('audio/'))
+  if (file.type.startsWith('video/') || (!/\.(mp3|wav|flac|aac|ogg|m4a|opus|oga)$/i.test(file.name) && !file.type.startsWith('audio/')))
     throw Error('Formato desconocido')
   const { common, format } = await parseBlob(file, { duration: true })
   const art = await thumbnail(common.picture?.[0]).catch(() => '')

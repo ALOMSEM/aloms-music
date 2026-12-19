@@ -1,14 +1,14 @@
-# ALOMS MUSIC 1.17 · Beta
+# ALOMS MUSIC 1.18 · Beta
 
 | Archivo | Plataforma |
 | --- | --- |
-| ALOMS-MUSIC-1.17-windows-x64.exe | Windows 10 y 11 de 64 bits, con WebView2 Evergreen |
-| ALOMS-MUSIC-1.17-android.apk | Android 8 o posterior, con Android System WebView actualizado |
+| ALOMS-MUSIC-1.18-windows-x64.exe | Windows 10 y 11 de 64 bits, con WebView2 Evergreen |
+| ALOMS-MUSIC-1.18-android.apk | Android 8 o posterior, con Android System WebView actualizado |
 | SHA256SUMS.txt | Huellas para verificar que llegaron intactos los archivos |
 | CREDITOS-Y-PRIVACIDAD.md | Origen de la música, datos locales y bibliotecas |
 | CONDICIONES-DE-USO.md | Uso de la app, licencias y reglas de las fuentes externas |
 
-Abre **Grabaciones abiertas** en Inicio o importa un archivo para empezar. Las grabaciones que permiten guardar una copia aparecen en **Buscar → Descargables**. En **Vídeos → En abierto** puedes buscar por texto, pegar una ficha compatible y guardar una copia para verla en **Mis vídeos**. Antes de borrar datos o desinstalar, exporta las listas y conserva los originales de tu música.
+Abre **Grabaciones abiertas** en Inicio, busca una canción o importa un archivo para empezar. Las grabaciones que permiten guardar una copia aparecen en **Buscar → Descargables**. Antes de borrar datos o desinstalar, exporta las listas y conserva los originales de tu música.
 
 ## Estado de publicación
 

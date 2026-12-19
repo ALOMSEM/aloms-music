@@ -335,11 +335,6 @@ export function Preferences({
                 'Encuentra grabaciones completas publicadas con licencia abierta.',
               )}
               {toggle(
-                'catalogReferences',
-                'Fichas de catálogo',
-                'Incluye títulos, artistas y álbumes de referencia para buscar grabaciones completas.',
-              )}
-              {toggle(
                 'rememberTerms',
                 'Recordar búsquedas',
                 'Guarda las diez últimas búsquedas en este dispositivo.',
@@ -565,7 +560,7 @@ export function Preferences({
           )}
         </section>
       </div>
-      <p className="settingsVersion">ALOMS MUSIC · 1.17</p>
+      <p className="settingsVersion">ALOMS MUSIC · 1.18</p>
     </div>
   )
 }

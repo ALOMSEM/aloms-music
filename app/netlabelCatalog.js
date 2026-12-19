@@ -21,13 +21,12 @@ function musicLicense(href) {
   return { href: url, code, label: 'CC ' + code + ' ' + parts[2], copy: false }
 }
 
-export function archiveMediaUrl(value, extension) {
+export function archiveAudioUrl(value) {
   try {
     const url = new URL(value)
     if (!archiveHost.test(url.hostname) || url.search || url.hash) return ''
     const name = decodeURIComponent(url.pathname)
-    const match = name.match(/^\/\d+\/items\/([a-z0-9][a-z0-9._-]{0,99})\/([^/\\]+)\.([a-z0-9]+)$/i)
-    if (!match || !extension.includes(match[3].toLowerCase())) return ''
+    if (!/^\/\d+\/items\/[a-z0-9][a-z0-9._-]{0,99}\/[^/\\]+\.mp3$/i.test(name)) return ''
     return publicUrl(value, [url.hostname])
   } catch {
     return ''
@@ -48,13 +47,13 @@ async function json(url, signal) {
   return response.json()
 }
 
-async function itemFiles(id, medium, signal) {
+async function itemFiles(id, signal) {
   const record = await json(archive + '/metadata/' + id, signal)
   const metadata = record.metadata
   if (
     !metadata ||
     metadata.identifier !== id ||
-    metadata.mediatype !== medium ||
+    metadata.mediatype !== 'audio' ||
     !values(metadata.collection).includes('netlabels') ||
     record.is_dark ||
     metadata['access-restricted-item'] === true ||
@@ -70,8 +69,6 @@ async function itemFiles(id, medium, signal) {
   const server = [record.server, record.d1, record.d2].find((host) => archiveHost.test(host || ''))
   if (!server || !/^\/\d+\/items\//.test(record.dir || '') || record.dir.split('/').at(-1) !== id)
     return []
-  const isAudio = medium === 'audio'
-  const extensions = isAudio ? ['mp3'] : ['mp4', 'webm']
   const album = mediaText(metadata.title).slice(0, 180)
   const source = archive + '/details/' + id
   const artist = mediaText(values(metadata.creator).join(', ')).slice(0, 140)
@@ -84,51 +81,40 @@ async function itemFiles(id, medium, signal) {
       file.private === 'true'
     )
       continue
-    const url = archiveMediaUrl(
-      'https://' + server + record.dir + '/' + encodeURIComponent(file.name),
-      extensions,
-    )
+    const url = archiveAudioUrl('https://' + server + record.dir + '/' + encodeURIComponent(file.name))
     const duration = seconds(file.length || file.duration)
-    const title = mediaText(file.title || (isAudio ? file.name.replace(/\.mp3$/i, '') : album))
+    const title = mediaText(file.title || file.name.replace(/\.mp3$/i, ''))
       .replace(/^\d{1,3}\s*[-_.]\s*/, '')
       .replaceAll('_', ' ')
       .slice(0, 180)
     if (!url || !title || duration < 1 || restricted.test(file.name + ' ' + title)) continue
-    const key = (file.original || file.name).replace(/\.[^.]+$/, '').toLowerCase()
+    const key = (typeof file.original === 'string' ? file.original : file.name)
+      .replace(/\.[^.]+$/, '')
+      .toLowerCase()
     if (output.has(key)) continue
     const identity = 'ia:' + id + ':' + encodeURIComponent(key)
     if (identity.length > 256) continue
-    const shared = { id: identity, title, seconds: duration, url, provider: 'netlabels' }
-    output.set(
-      key,
-      isAudio
-        ? {
-            ...shared,
-            source: 'openverse',
-            artist: mediaText(file.creator).slice(0, 140) || artist || 'Artista desconocido',
-            album,
-            link: source,
-            license: license.href,
-            licenseName: license.code,
-            format: 'MP3',
-            audioFormat: { codec: 'MP3', lossless: false },
-            downloadable: license.copy,
-          }
-        : {
-            ...shared,
-            author: artist || 'Créditos en la ficha',
-            source,
-            license: license.label,
-            licenseUrl: license.href,
-            fileType: /\.mp4$/i.test(file.name) ? 'video/mp4' : 'video/webm',
-            downloadable: license.copy,
-          },
-    )
+    output.set(key, {
+      id: identity,
+      title,
+      seconds: duration,
+      url,
+      provider: 'netlabels',
+      source: 'openverse',
+      artist: mediaText(file.creator).slice(0, 140) || artist || 'Artista desconocido',
+      album,
+      link: source,
+      license: license.href,
+      licenseName: license.code,
+      format: 'MP3',
+      audioFormat: { codec: 'MP3', lossless: false },
+      downloadable: license.copy,
+    })
   }
   return [...output.values()]
 }
 
-export async function netlabelPage(q, page, medium, signal) {
+export async function netlabelPage(q, page, signal) {
   const terms = q.match(/[\p{L}\p{N}]+/gu)?.slice(0, 8) || []
   if (!terms.length) return { items: [], next: null }
   const offset = page || 1
@@ -145,7 +131,7 @@ export async function netlabelPage(q, page, medium, signal) {
       '")',
   )
   const params = new URLSearchParams({
-    q: ['collection:netlabels', 'mediatype:' + medium, 'licenseurl:[* TO *]', ...filters].join(' AND '),
+    q: ['collection:netlabels', 'mediatype:audio', 'licenseurl:[* TO *]', ...filters].join(' AND '),
     'fl[]': 'identifier',
     rows: '6',
     page: String(offset),
@@ -156,7 +142,7 @@ export async function netlabelPage(q, page, medium, signal) {
   const ids = data.response.docs
     .map((entry) => entry.identifier)
     .filter((id) => identifier.test(id || ''))
-  const results = await Promise.allSettled(ids.map((id) => itemFiles(id, medium, signal)))
+  const results = await Promise.allSettled(ids.map((id) => itemFiles(id, signal)))
   const available = results.filter((result) => result.status === 'fulfilled')
   if (signal.aborted) throw signal.reason
   if (ids.length && !available.length)
@@ -166,11 +152,4 @@ export async function netlabelPage(q, page, medium, signal) {
     next: offset * 6 < data.response.numFound ? offset + 1 : null,
     limited: available.length !== ids.length,
   }
-}
-
-export async function netlabelLink(value, signal) {
-  const url = publicUrl(value, ['archive.org'], '/details/')
-  if (!url) return null
-  const id = new URL(url).pathname.match(/^\/details\/([^/]+)\/?$/)?.[1]
-  return identifier.test(id || '') ? itemFiles(id, 'movies', signal) : []
 }

@@ -1,61 +1,47 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { Film, LoaderCircle, RefreshCw, Search, Play, ChevronRight, Link2, History, X } from 'lucide-react'
+import { LoaderCircle, RefreshCw, Search, Play, ChevronRight, Link2, History, X } from 'lucide-react'
 import { canSave, available, playable, spotifyUrl } from './library'
 import { openPage, groupOpenTracks } from './openMusic'
-import { dzPage, rank, matches, normalize, detectLinks } from './catalog'
-import { References } from './References'
+import { rank, matches, normalize, detectLinks } from './catalog'
 
-const labels = ['Todo', 'Canciones', 'Fichas', 'Artistas', 'Álbumes', 'Playlists', 'Descargables', 'Mi música']
-const sourceNames = { open: 'catálogo abierto', track: 'fichas de canciones' }
+const labels = ['Todo', 'Canciones', 'Artistas', 'Álbumes', 'Playlists', 'Descargables', 'Mi música']
 const merge = (items) => Array.from(new Map(items.map((item) => [item.key || item.id, item])).values())
 function useCatalog(q, settings, remember, category) {
   const [state, set] = useState({})
   const [retry, again] = useState(0)
-  const requests = useRef(new Set())
   const active = useRef()
   const copiesOnly = category === 'Descargables'
-  const providers = []
-  if (!settings.offline && !['Mi música', 'Fichas', 'Playlists'].includes(category) && settings.openMusic) providers.push('open')
-  if (!settings.offline && settings.catalogReferences && category === 'Fichas') providers.push('track')
-  const signature = JSON.stringify([q, providers, retry, copiesOnly])
+  const enabled = !!q && !settings.offline && settings.openMusic && !['Mi música', 'Playlists'].includes(category)
+  const signature = JSON.stringify([q, enabled, retry, copiesOnly])
   const current = state.key === signature ? state : {}
-  const run = async (type, offset, controller) => {
-    if (controller.signal.aborted || requests.current.has(type)) return
-    requests.current.add(type)
-    set((prev) => ({ ...prev, [type]: { ...prev[type], pending: true, error: false } }))
-    const request = new AbortController()
-    const abort = () => request.abort()
-    controller.signal.addEventListener('abort', abort)
-    const delay = setTimeout(abort, 15500)
+  const run = async (offset, request) => {
+    if (!request || request.signal.aborted || request.loading) return
+    request.loading = true
+    set((prev) => ({ ...prev, key: signature, pending: true, error: false }))
     try {
-      const result = type === 'open'
-        ? await openPage(q, offset, request.signal, copiesOnly)
-        : await dzPage(q, type, offset, request.signal)
-      if (controller.signal.aborted) return
+      const result = await openPage(q, offset, request.signal, copiesOnly)
+      if (request.signal.aborted) return
       remember(result.items)
-      set((prev) => {
-        const old = prev[type]?.items || []
-        const items = merge([...old, ...result.items])
-        return { ...prev, [type]: { items, next: result.next, partial: result.partial, pending: false } }
-      })
+      set((prev) => ({
+        key: signature,
+        items: merge([...(offset ? prev.items || [] : []), ...result.items]),
+        next: result.next,
+        partial: result.partial,
+        pending: false,
+      }))
     } catch {
-      if (!controller.signal.aborted)
-        set((prev) => ({ ...prev, [type]: { ...prev[type], pending: false, error: true } }))
+      if (!request.signal.aborted) set((prev) => ({ ...prev, pending: false, error: true }))
     } finally {
-      clearTimeout(delay)
-      controller.signal.removeEventListener('abort', abort)
-      if (!controller.signal.aborted) requests.current.delete(type)
+      request.loading = false
     }
   }
   useEffect(() => {
+    if (!enabled) return
     const controller = new AbortController()
-    active.current = controller
-    requests.current.clear()
+    const request = { signal: controller.signal, loading: false }
+    active.current = request
     set({ key: signature })
-    if (!q || !providers.length) return
-    const timeout = setTimeout(() => {
-      for (const type of providers) run(type, 0, controller)
-    }, 400)
+    const timeout = setTimeout(() => run(0, request), 400)
     return () => {
       clearTimeout(timeout)
       controller.abort()
@@ -63,16 +49,15 @@ function useCatalog(q, settings, remember, category) {
   }, [signature])
   return {
     data: current,
-    pending: providers.some((p) => !current[p] || current[p].pending),
-    failed: [...new Set(providers.filter((p) => current[p]?.error).map((p) => sourceNames[p]))],
-    more: (type) => run(type, current[type]?.next || 0, active.current),
+    pending: enabled && (current.pending ?? (!current.items && !current.error)),
+    failed: !!current.error,
+    more: () => run(current.next, active.current),
     retry: () => again((n) => n + 1),
   }
 }
 
 export function SearchResults({
   query,
-  openVideos,
   category,
   change,
   settings,
@@ -91,7 +76,6 @@ export function SearchResults({
   Cover,
   Head,
   openArtist,
-  openReference,
   importText,
   linkPreview,
   empty,
@@ -208,11 +192,10 @@ export function SearchResults({
         source: 'local',
       })),
   )
-  const licensed = (data.open?.items || []).map((t) => byId(t.id)).filter(readable)
+  const licensed = (data.items || []).map((t) => byId(t.id)).filter(readable)
   const open = groupOpenTracks(licensed)
   const artists = merge([...localArtists, ...open.artists])
   const groups = open.albums
-  const referenceTracks = (data.track?.items || []).filter((t) => !settings.clean || !t.explicit)
   const found = only ? licensed.filter(canSave) : rank(merge([...personalSongs, ...licensed]), q)
   const seen = new Set()
   const highlights = found.filter((t) => {
@@ -225,30 +208,29 @@ export function SearchResults({
   const best = first && (normalize(first.title) === normalize(q) || !found.length) ? first : found[0]
   const localOnly = personal || settings.offline
   const loading = pending && !localOnly
-  function next(key) {
-    const section = data[key]
-    if (!section?.next || section.error) return null
+  function next() {
+    if (!data.next || data.error) return null
     return (
       <button
         className="soft more"
-        disabled={section.pending}
+        disabled={data.pending}
         onClick={() => {
           limitTo((n) => n + 48)
-          more(key)
+          more()
         }}
       >
-        {section.pending ? <LoaderCircle className="spin" /> : <ChevronRight />}Más de {sourceNames[key]}
+        {data.pending ? <LoaderCircle className="spin" /> : <ChevronRight />}Más resultados
       </button>
     )
   }
-  function section(title, tab, items, render, key) {
+  function section(title, tab, items, render) {
     if (!all && category !== tab) return null
-    if (!items.length && !data[key]?.next) return null
+    if (!items.length && !data.next) return null
     return (
       <>
         <Head title={title} action={all ? () => change(tab) : null} />
         {render(all ? items.slice(0, 6) : items)}
-        {!all && next(key)}
+        {!all && next()}
       </>
     )
   }
@@ -256,7 +238,6 @@ export function SearchResults({
     Artistas: artists.length,
     Álbumes: groups.length + localAlbums.length,
     Playlists: localLists.length,
-    Fichas: referenceTracks.length,
     Canciones: found.length,
     Descargables: found.length,
     'Mi música':
@@ -274,7 +255,6 @@ export function SearchResults({
             {f}
           </button>
         ))}
-        {!settings.offline && <button onClick={() => openVideos(q)}><Film aria-hidden="true" /> Vídeos</button>}
       </div>
       {all && best && (
         <div className="highlights">
@@ -310,7 +290,7 @@ export function SearchResults({
             <section>
               <Head
                 title="Canciones"
-                text={'Ver ' + found.length + (data.open?.next ? '+' : '')}
+                text={'Ver ' + found.length + (data.next ? '+' : '')}
                 action={() => change('Canciones')}
               />
               {rows(highlights.slice(0, 5), false, false, highlights)}
@@ -330,18 +310,11 @@ export function SearchResults({
                 Mostrar más canciones
               </button>
             ) : (
-              !personal && <>{next('open')}</>
+              !personal && <>{next()}</>
             )}
           </div>
         </>
       )}
-      {category === 'Fichas' && !!referenceTracks.length && (
-        <section>
-          <Head title="Fichas de canciones" />
-          <References tracks={referenceTracks} Cover={Cover} onOpen={openReference} />
-        </section>
-      )}
-      {category === 'Fichas' && next('track')}
       {section(
         'Artistas',
         'Artistas',
@@ -349,7 +322,6 @@ export function SearchResults({
         (items) => (
           <div className="artists">{cards(items, openArtist)}</div>
         ),
-        'open',
       )}
       {(all || personal || category === 'Álbumes') && !!localAlbums.length && (
         <>
@@ -357,7 +329,7 @@ export function SearchResults({
           {cards(localAlbums, toAlbum)}
         </>
       )}
-      {section('Álbumes', 'Álbumes', groups, (items) => cards(items, openAlbum), 'open')}
+      {section('Álbumes', 'Álbumes', groups, (items) => cards(items, openAlbum))}
       {(all || personal || category === 'Playlists') && !!localLists.length && (
         <>
           <Head title="Tus playlists" />
@@ -390,25 +362,23 @@ export function SearchResults({
             ? 'El modo sin conexión limita la búsqueda a tu música.'
             : only
               ? 'Prueba una búsqueda con otro término.'
-              : category === 'Fichas' && !settings.catalogReferences
-                ? 'Puedes activar las fichas de catálogo en Ajustes de búsqueda.'
-                : category === 'Canciones'
+              : category === 'Canciones'
                   ? 'No encontramos una grabación completa con ese título en el catálogo.'
                   : 'Prueba con otro nombre, busca solo el título o cambia el filtro.',
           null,
           null,
           Search,
         )}
-      {!localOnly && data.open?.partial && (
+      {!localOnly && data.partial && (
         <div className="referenceHint" role="status">
           Parte del catálogo abierto está temporalmente indisponible.{' '}
           <button className="soft" onClick={retry}>Reintentar catálogo abierto</button>
         </div>
       )}
-      {!localOnly && !!failed.length && (
+      {!localOnly && failed && (
         <button className="soft more" onClick={retry}>
           <RefreshCw />
-          Reintentar en {failed.join(' y ')}
+          Reintentar búsqueda
         </button>
       )}
     </div>

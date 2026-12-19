@@ -50,7 +50,6 @@ import {
   PenLine,
   CloudDownload,
   FileMusic,
-  Film,
   Import,
 } from 'lucide-react'
 import {
@@ -96,9 +95,7 @@ import './music15.css'
 import './music16.css'
 import { CollectionTools, filterMusic } from './CollectionTools'
 import { Lyrics, maxLyrics } from './Lyrics'
-import { Videos } from './Videos'
 import { References } from './References'
-import { listVideos, videoType, writeVideo } from './videoLibrary'
 import { makeBackup, readBackup } from './portable'
 import { gainFor, measureAudio } from './volumeAnalysis'
 import { displayRate } from './audioQuality'
@@ -204,7 +201,6 @@ const initial = {
   clean: false,
   accent: '#c1fb55',
   openMusic: true,
-  catalogReferences: true,
   cacheAuto: true,
   compact: false,
   playerTheme: 'cover',
@@ -357,18 +353,6 @@ function App() {
   const csvPicker = useRef()
   const backupPicker = useRef()
   const [toast, message] = useState('')
-  const [videos, setVideos] = useState([])
-  const [selectedVideo, setSelectedVideo] = useState(null)
-  const videoImport = useRef(false)
-  useEffect(() => {
-    let mounted = true
-    listVideos().then((items) => {
-      if (mounted) setVideos((current) => [...new Map([...items, ...current].map((item) => [item.id, item])).values()].sort((a, b) => b.date - a.date))
-    }).catch(() => {
-      if (mounted) notify('No se pudo leer la colección de vídeos guardados')
-    })
-    return () => { mounted = false }
-  }, [])
   const [page, show] = useState(home)
   const [modal, open] = useState(null)
   const [trend, trending] = useState([])
@@ -660,10 +644,7 @@ function App() {
     window.amLink = (value) => {
       if (value.startsWith('files:')) {
         const files = JSON.parse(value.slice(6)).filter((file) => /^\/shared\/[a-f0-9-]+$/.test(file.path))
-        const clips = files.filter((file) => file.kind === 'video')
-        const music = files.filter((file) => file.kind !== 'video')
-        if (clips.length) receiveVideos(clips)
-        if (music.length) open({ type: 'import', files: music })
+        if (files.length) open({ type: 'import', files })
         return
       }
       const link = spotifyUrl(value)
@@ -677,7 +658,7 @@ function App() {
       window.amLink(link)
     }
     const paste = (e) => {
-      if (e.target.closest('input,textarea') || modal || page.type === 'videos') return
+      if (e.target.closest('input,textarea') || modal) return
       const value = e.clipboardData?.getData('text')
       if (value && detectLinks(value).length) {
         e.preventDefault()
@@ -698,8 +679,7 @@ function App() {
       }
       if (e.ctrlKey && e.key.toLowerCase() === 'k') {
         e.preventDefault()
-        if (page.type === 'videos' && !modal && !expanded) main.current?.querySelector('.videoSearchField input')?.focus()
-        else focusSearch()
+        focusSearch()
         return
       }
       if (e.target.closest('input,textarea,button,select') || modal || spotify) return
@@ -954,7 +934,7 @@ function App() {
   async function importFiles(files, dest = importTo.current) {
     importTo.current = null
     if (!files.length) return
-    if (importing.current || videoImport.current) return notify('Ya hay una importación en curso')
+    if (importing.current) return notify('Ya hay una importación en curso')
     importing.current = true
     const failed = [],
       songIds = []
@@ -1014,43 +994,6 @@ function App() {
       refresh()
     }
   }
-  async function receiveVideos(files) {
-    if (!files.length) return
-    if (videoImport.current || importing.current) return notify('Ya hay una importación en curso')
-    videoImport.current = true
-    const savedVideos = []
-    let failures = 0
-    let noSpace = false
-    try {
-      for (const [index, item] of files.entries()) {
-        process('Importando vídeo ' + (index + 1) + ' de ' + files.length)
-        try {
-          let file = item
-          if (item.path) {
-            const response = await fetch(item.path)
-            if (!response.ok) throw new Error()
-            const blob = await response.blob()
-            file = new File([blob], item.name || 'Vídeo compartido', { type: blob.type })
-          }
-          savedVideos.push(await writeVideo(file))
-        } catch (error) {
-          failures++
-          noSpace ||= error?.name === 'QuotaExceededError'
-        }
-      }
-      if (savedVideos.length) {
-        setVideos((existing) => [...savedVideos.slice().reverse(), ...existing])
-        setSelectedVideo(savedVideos[0])
-        go({ type: 'videos' })
-      }
-      const result = savedVideos.length === 1 ? 'Vídeo importado' : savedVideos.length + ' vídeos importados'
-      const reason = noSpace ? 'sin espacio disponible' : 'formato no compatible o archivo inaccesible'
-      notify(failures ? result + ' · ' + failures + ' sin importar (' + reason + ')' : result)
-    } finally {
-      videoImport.current = false
-      process('')
-    }
-  }
   async function dropped(e) {
     e.preventDefault()
     dragging(false)
@@ -1062,8 +1005,8 @@ function App() {
       if (entry.isFile) {
         const file = await new Promise((ok, fail) => entry.file(ok, fail))
         if (
-          file.type.startsWith('audio/') || videoType(file.name, file.type) ||
-          /\.(mp3|wav|flac|aac|ogg|m4a|opus|oga|webm)$/i.test(file.name)
+          file.type.startsWith('audio/') ||
+          (!file.type.startsWith('video/') && /\.(mp3|wav|flac|aac|ogg|m4a|opus|oga)$/i.test(file.name))
         ) {
           Object.defineProperty(file, 'webkitRelativePath', { value: entry.fullPath.slice(1) })
           files.push(file)
@@ -1081,11 +1024,8 @@ function App() {
     try {
       for (const entry of entries) await read(entry)
       const input = entries.length ? files : selected
-      if (!input.length) return notify('No se han encontrado archivos de música o vídeo')
-      const clips = input.filter((file) => videoType(file.name, file.type))
-      const music = input.filter((file) => !videoType(file.name, file.type))
-      if (music.length) await importFiles(music, page.type === 'playlist' ? page.key : null)
-      if (clips.length) await receiveVideos(clips)
+      if (!input.length) return notify('No se han encontrado archivos de música')
+      await importFiles(input, page.type === 'playlist' ? page.key : null)
     } catch {
       notify('No se ha podido leer la carpeta. Prueba con Importar archivos.')
     }
@@ -1221,7 +1161,6 @@ function App() {
     if (!playable(t)) return notify('Esta ficha solo contiene información del catálogo')
     if (settings.offline && !available(t))
       return notify('Desactiva el modo sin conexión para escuchar esta pista')
-    main.current?.querySelector('video')?.pause()
     resetAudio(fade)
     setSpotify(null)
     setBusy(true)
@@ -1326,7 +1265,6 @@ function App() {
       return
     }
     setSpotify(null)
-    main.current?.querySelector('video')?.pause()
     audio.play().catch(() => notify('No se pudo continuar la reproducción'))
   }
   function nextIndex(r, delta, auto) {
@@ -1910,7 +1848,6 @@ function App() {
     return (
       <SearchResults
         query={text}
-        openVideos={(query) => go({ type: 'videos', query })}
         category={category}
         change={(f) => {
           categorize(f)
@@ -1933,7 +1870,6 @@ function App() {
         Cover={Cover}
         Head={Head}
         openArtist={openArtist}
-        openReference={(t) => open({ type: 'options', t })}
         importText={importText}
         linkPreview={linkPreview}
         empty={empty}
@@ -2058,18 +1994,6 @@ function App() {
   }
   function body() {
     switch (page.type) {
-      case 'videos':
-        return <Videos key={page.query || ''} initialQuery={page.query} offline={s.offline} dataSaver={s.dataSaver} locals={videos} selected={selectedVideo}
-          onSelect={(item) => {
-            setSelectedVideo(item)
-            main.current?.scrollTo(0, 0)
-          }}
-          onClose={() => setSelectedVideo(null)} onImport={receiveVideos}
-          onSaved={(record) => setVideos((current) => [record, ...current.filter((item) => item.id !== record.id)])}
-          onVideoPlay={pauseActive} onRemove={(id) => {
-            setVideos((current) => current.filter((item) => item.id !== id))
-            setSelectedVideo(null)
-          }} />
       case 'home':
         if (s.offline)
           return (
@@ -2913,7 +2837,7 @@ function App() {
           'shell ' +
           (expanded ? 'enlarged ' : '') +
           (s.compact ? 'dense ' : '') +
-          (page.type === 'search' ? 'searching' : page.type === 'videos' ? 'video-view' : '')
+          (page.type === 'search' ? 'searching' : '')
         }
         onDragOver={(e) => {
           e.preventDefault()
@@ -2973,7 +2897,6 @@ function App() {
           <nav>
             {nav('home', 'Inicio', House)}
             {nav('explore', 'Explorar', Compass)}
-            {nav('videos', 'Vídeos', Film)}
             {nav('library', 'Tu biblioteca', LibraryBig)}
           </nav>
           <div className="sub">Colección</div>
@@ -3181,7 +3104,6 @@ function App() {
             <Search />
             Buscar
           </button>
-          {nav('videos', 'Vídeos', Film)}
           {nav('library', 'Biblioteca', LibraryBig)}
           {nav('likes', 'Favoritos', Heart)}
           {nav('downloads', 'Descargas', Download)}
@@ -3197,7 +3119,7 @@ function App() {
         {drag && (
           <div className="drop" onDragLeave={() => dragging(false)}>
             <Import />
-            Suelta los archivos de música o vídeo aquí
+            Suelta los archivos de música aquí
           </div>
         )}
       </div>
