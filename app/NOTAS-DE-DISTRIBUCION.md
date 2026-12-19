@@ -1,9 +1,9 @@
-# ALOMS MUSIC 1.16 · Beta
+# ALOMS MUSIC 1.17 · Beta
 
 | Archivo | Plataforma |
 | --- | --- |
-| ALOMS-MUSIC-1.16-windows-x64.exe | Windows 10 y 11 de 64 bits, con WebView2 Evergreen |
-| ALOMS-MUSIC-1.16-android.apk | Android 8 o posterior, con Android System WebView actualizado |
+| ALOMS-MUSIC-1.17-windows-x64.exe | Windows 10 y 11 de 64 bits, con WebView2 Evergreen |
+| ALOMS-MUSIC-1.17-android.apk | Android 8 o posterior, con Android System WebView actualizado |
 | SHA256SUMS.txt | Huellas para verificar que llegaron intactos los archivos |
 | CREDITOS-Y-PRIVACIDAD.md | Origen de la música, datos locales y bibliotecas |
 | CONDICIONES-DE-USO.md | Uso de la app, licencias y reglas de las fuentes externas |

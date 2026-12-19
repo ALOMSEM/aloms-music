@@ -1,4 +1,4 @@
-# Créditos y privacidad de ALOMS MUSIC 1.16
+# Créditos y privacidad de ALOMS MUSIC 1.17
 
 ## Tu biblioteca
 
@@ -9,6 +9,8 @@ Las copias de playlists contienen títulos y referencias. Los archivos de músic
 ## Fuentes de las grabaciones
 
 El catálogo abierto consulta Openverse y Wikimedia Commons. Cuando buscas o reproduces en línea, estas consultas o solicitudes de audio y portadas llegan a los servidores de esos catálogos y de la fuente de la grabación. Al revisar determinados enlaces externos también se solicita su ficha o portada. Esos sitios se rigen por sus propias condiciones y políticas.
+
+La app consulta también la colección Netlabels de Internet Archive para buscar grabaciones y vídeos de sellos independientes. El archivo recibe los términos de búsqueda y las solicitudes de los archivos elegidos. Las fichas deben indicar una licencia compatible y muestran el crédito y la licencia de origen. [Colección Netlabels](https://archive.org/details/netlabels) · [API de metadatos de Internet Archive](https://archive.org/developers/md-read.html)
 
 Cuando está activada la opción **Fichas de catálogo**, las búsquedas de títulos, artistas o álbumes también consultan el índice público de Deezer. ALOMS usa los metadatos de esas fichas y enlaza a su origen. Puedes desactivar esa consulta en **Ajustes → Búsqueda**.
 

@@ -92,7 +92,7 @@ public final class Player extends Activity {
                 Uri uri = req.getUrl();
                 if(HOME.equals(uri.toString()))return false;
                 String host=uri.getHost();
-                if("https".equals(uri.getScheme()) && (isMusic(uri)||"www.deezer.com".equals(host)||"open.spotify.com".equals(host)||"accounts.spotify.com".equals(host)||"www.jamendo.com".equals(host)||"commons.wikimedia.org".equals(host)||"creativecommons.org".equals(host)||"audius.co".equals(host)||"www.spotify.com".equals(host))){
+                if("https".equals(uri.getScheme()) && (isMusic(uri)||"www.deezer.com".equals(host)||"open.spotify.com".equals(host)||"accounts.spotify.com".equals(host)||"www.jamendo.com".equals(host)||"commons.wikimedia.org".equals(host)||"creativecommons.org".equals(host)||"audius.co".equals(host)||"www.spotify.com".equals(host)||("archive.org".equals(host)&&uri.getPath()!=null&&uri.getPath().startsWith("/details/")))){
                     try{startActivity(new Intent(Intent.ACTION_VIEW,uri));}
                     catch(ActivityNotFoundException e){Toast.makeText(Player.this,"No hay navegador disponible",Toast.LENGTH_SHORT).show();}
                 }
@@ -243,6 +243,8 @@ public final class Player extends Activity {
             String id=uri.getQueryParameter("trackid"),format=uri.getQueryParameter("format");
             return "/".equals(path)&&id!=null&&id.matches("[0-9]+")&&format!=null&&format.matches("mp3[12]");
         }
+        if(host.matches("(ia|dn)\\d+(\\.us)?\\.archive\\.org"))
+            return uri.getQuery()==null&&uri.getFragment()==null&&path.matches("(?i)/\\d+/items/[A-Za-z0-9._-]+/[^/\\\\]+\\.mp3");
         return "upload.wikimedia.org".equals(host)&&path.startsWith("/wikipedia/commons/")&&path.matches("(?i).+\\.(ogg|oga|opus|mp3|wav|flac)");
     }
 

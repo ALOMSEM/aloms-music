@@ -29,7 +29,7 @@ function useVideoSearch(key) {
     const controller = new AbortController()
     const abort = () => controller.abort()
     context.signal.addEventListener('abort', abort, { once: true })
-    const deadline = setTimeout(abort, 10000)
+    const deadline = setTimeout(abort, 15000)
     setResults((previous) => ({
       ...(offset && previous.key === key ? previous : emptySearch),
       key,
@@ -82,6 +82,7 @@ function useVideoSearch(key) {
 
 export function Videos({
   offline,
+  initialQuery = '',
   dataSaver,
   locals,
   selected,
@@ -93,9 +94,9 @@ export function Videos({
   onVideoPlay,
 }) {
   const [mode, setMode] = useState('open')
-  const [onlineQuery, setOnlineQuery] = useState('')
+  const [onlineQuery, setOnlineQuery] = useState(initialQuery)
   const [localQuery, setLocalQuery] = useState('')
-  const [submitted, setSubmitted] = useState('')
+  const [submitted, setSubmitted] = useState(initialQuery)
   const [source, setSource] = useState(null)
   const [problem, setProblem] = useState('')
   const [deleting, setDeleting] = useState(false)
@@ -347,7 +348,7 @@ export function Videos({
                   <Maximize />
                 </button>
               )}
-              {active.url ? (
+              {active.url && active.downloadable !== false && (
                 <button
                   className="soft"
                   type="button"
@@ -356,7 +357,8 @@ export function Videos({
                 >
                   <Download aria-hidden="true" /> {saved ? 'Guardado' : 'Guardar vídeo'}
                 </button>
-              ) : (
+              )}
+              {!active.url && (
                 <button
                   className="soft"
                   type="button"

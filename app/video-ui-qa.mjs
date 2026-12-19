@@ -47,6 +47,9 @@ export async function testVideoUi(page, { mobile = false, transfers = true } = {
   const button = (name) =>
     page.getByRole('button', { name, exact: true }).filter({ visible: true }).first()
   const mediaHeaders = { 'Access-Control-Allow-Origin': '*' }
+  await page.route('https://archive.org/advancedsearch.php?**', (route) =>
+    route.fulfill({ json: { response: { numFound: 0, docs: [] } }, headers: mediaHeaders }),
+  )
   let queries = 0
   await page.route(catalog + '/w/api.php?**', (route) => {
     const params = new URL(route.request().url()).searchParams

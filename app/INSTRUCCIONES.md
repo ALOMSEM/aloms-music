@@ -1,4 +1,4 @@
-# ALOMS MUSIC 1.16
+# ALOMS MUSIC 1.17
 
 Reproductor de Windows y Android con biblioteca local y un catálogo en línea de grabaciones completas con licencia abierta. La aplicación no tiene anuncios, pagos, contador de saltos ni registro propio. Los catálogos externos determinan las grabaciones, calidades y permisos disponibles.
 
@@ -6,7 +6,7 @@ Reproductor de Windows y Android con biblioteca local y un catálogo en línea d
 
 1. En Windows 10 u 11 x64, abre el ejecutable portátil con el runtime WebView2 Evergreen disponible. En Android 8 o posterior instala el APK y usa un Android System WebView actualizado. [Descargas de ALOMS](https://github.com/ALOMSEM/aloms-music/releases) · [WebView2 Evergreen](https://developer.microsoft.com/microsoft-edge/webview2/)
 2. En **Inicio**, abre **Grabaciones abiertas** para explorar la selección inicial con 55 fichas y sus créditos. En **Importar**, elige música del dispositivo o una lista. Los archivos se copian al almacenamiento privado de ALOMS.
-3. En **Buscar**, escribe un título o artista. **Canciones** reúne las grabaciones completas y **Fichas** muestra títulos de referencia con acceso a su fuente y a la búsqueda de audio. Los filtros **Artistas** y **Álbumes** también muestran sus fichas. Las canciones que puedes guardar están en **Descargables**. Las grabaciones abiertas tienen enlaces a sus créditos y a la licencia en el menú de pista. Las referencias externas guardadas permanecen separadas en **Tu biblioteca → Referencias**.
+3. En **Buscar**, escribe un título o artista. Pulsa una canción para reproducir su archivo. **Artistas** y **Álbumes** agrupan grabaciones completas, y **Fichas** muestra información de catálogo. Las canciones que puedes guardar aparecen en **Descargables**. Los créditos y la licencia están en el menú de cada pista. Tus referencias guardadas se encuentran en **Tu biblioteca → Referencias**.
 4. Si actualizas en Android, abre el APK oficial y acepta **Actualizar** en el instalador. En Windows, cierra la app, incluida la instancia de la bandeja si está activa, y sustituye el ejecutable por el nuevo. La biblioteca permanece en el dispositivo.
 
 ## Ajustes de audio
@@ -25,7 +25,7 @@ En Windows puedes mantener la música al cerrar la ventana y abrir Ajustes con C
 
 ## Vídeos y letras
 
-- Abre **Vídeos → En abierto** y busca por título o tema, o pega la URL de una ficha de vídeo de Wikimedia Commons. Abre el resultado y pulsa **Guardar vídeo** para verlo sin conexión. Puedes cancelar el guardado en curso. El límite de copia desde el catálogo es de 150 MB por archivo. El reproductor incluye controles de volumen, avance y pantalla completa. Usa **Esc** en Windows o **Atrás** en Android para salir de pantalla completa.
+- Abre **Vídeos → En abierto** y busca por título o tema. También puedes pegar la URL de una ficha de Wikimedia Commons o de la colección Netlabels de Internet Archive. Desde una búsqueda de canciones, pulsa **Vídeos** para conservar el mismo texto. Cuando la licencia admite copias, usa **Guardar vídeo** para verlo sin conexión. Puedes cancelar el guardado en curso. El límite de copia desde el catálogo es de 150 MB por archivo. Para salir de pantalla completa, usa **Esc** en Windows o **Atrás** en Android.
 - En **Mis vídeos** encuentras tus importaciones y las copias guardadas con sus créditos. En Windows, **Ctrl + K** enfoca el buscador de la pantalla actual.
 - Usa **Importar vídeos** para guardar tus archivos. En Android también puedes compartir un archivo de vídeo desde otra app y elegir **ALOMS MUSIC**. En Windows puedes arrastrar vídeos a la ventana. Las copias del dispositivo aparecen en **Mis vídeos** y funcionan sin conexión. Puedes quitar la copia de ALOMS desde el reproductor. MP4 y WebM son los formatos recomendados.
 - En el reproductor ampliado, **Letra** busca la letra de la grabación. Cuando hay tiempos sincronizados, la app sigue la canción y al pulsar una línea salta a ese momento. También puedes abrir un archivo LRC o TXT cuando falta la letra. Las letras son de solo lectura y **Ajustes → Audio → Letras en línea** controla las consultas.

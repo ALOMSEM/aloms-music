@@ -1,6 +1,6 @@
 # Condiciones de uso de ALOMS MUSIC
 
-Estas condiciones describen el uso de la beta 1.16 de ALOMS MUSIC en Windows y Android.
+Estas condiciones describen el uso de la beta 1.17 de ALOMS MUSIC en Windows y Android.
 
 ## Aplicación y código
 

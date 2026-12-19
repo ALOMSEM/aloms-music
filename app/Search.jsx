@@ -1,13 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { LoaderCircle, RefreshCw, Search, Play, ChevronRight, Link2, History, X } from 'lucide-react'
+import { Film, LoaderCircle, RefreshCw, Search, Play, ChevronRight, Link2, History, X } from 'lucide-react'
 import { canSave, available, playable, spotifyUrl } from './library'
 import { openPage, groupOpenTracks } from './openMusic'
 import { dzPage, rank, matches, normalize, detectLinks } from './catalog'
 import { References } from './References'
 
 const labels = ['Todo', 'Canciones', 'Fichas', 'Artistas', 'Álbumes', 'Playlists', 'Descargables', 'Mi música']
-const sourceNames = { open: 'catálogo abierto', track: 'fichas de canciones', artist: 'fichas de artistas', album: 'fichas de álbumes' }
-const referenceKinds = { Todo: 'track', Fichas: 'track', Artistas: 'artist', Álbumes: 'album' }
+const sourceNames = { open: 'catálogo abierto', track: 'fichas de canciones' }
 const merge = (items) => Array.from(new Map(items.map((item) => [item.key || item.id, item])).values())
 function useCatalog(q, settings, remember, category) {
   const [state, set] = useState({})
@@ -17,7 +16,7 @@ function useCatalog(q, settings, remember, category) {
   const copiesOnly = category === 'Descargables'
   const providers = []
   if (!settings.offline && !['Mi música', 'Fichas', 'Playlists'].includes(category) && settings.openMusic) providers.push('open')
-  if (!settings.offline && settings.catalogReferences && referenceKinds[category]) providers.push(referenceKinds[category])
+  if (!settings.offline && settings.catalogReferences && category === 'Fichas') providers.push('track')
   const signature = JSON.stringify([q, providers, retry, copiesOnly])
   const current = state.key === signature ? state : {}
   const run = async (type, offset, controller) => {
@@ -37,8 +36,7 @@ function useCatalog(q, settings, remember, category) {
       set((prev) => {
         const old = prev[type]?.items || []
         const items = merge([...old, ...result.items])
-        const next = offset && old.length === items.length && result.items.length ? null : result.next
-        return { ...prev, [type]: { items, next, partial: result.partial, pending: false } }
+        return { ...prev, [type]: { items, next: result.next, partial: result.partial, pending: false } }
       })
     } catch {
       if (!controller.signal.aborted)
@@ -74,6 +72,7 @@ function useCatalog(q, settings, remember, category) {
 
 export function SearchResults({
   query,
+  openVideos,
   category,
   change,
   settings,
@@ -214,8 +213,6 @@ export function SearchResults({
   const artists = merge([...localArtists, ...open.artists])
   const groups = open.albums
   const referenceTracks = (data.track?.items || []).filter((t) => !settings.clean || !t.explicit)
-  const referenceArtists = data.artist?.items || []
-  const referenceAlbums = data.album?.items || []
   const found = only ? licensed.filter(canSave) : rank(merge([...personalSongs, ...licensed]), q)
   const seen = new Set()
   const highlights = found.filter((t) => {
@@ -256,8 +253,8 @@ export function SearchResults({
     )
   }
   const matchesTab = {
-    Artistas: artists.length + referenceArtists.length,
-    Álbumes: groups.length + localAlbums.length + referenceAlbums.length,
+    Artistas: artists.length,
+    Álbumes: groups.length + localAlbums.length,
     Playlists: localLists.length,
     Fichas: referenceTracks.length,
     Canciones: found.length,
@@ -265,7 +262,7 @@ export function SearchResults({
     'Mi música':
       personalSongs.length + localAlbums.length + localLinks.length + localLists.length + pins.length,
   }
-  const has = all ? Object.values(matchesTab).some(Boolean) : matchesTab[category] > 0
+  const has = all ? found.length || artists.length || groups.length || localAlbums.length || localLists.length : matchesTab[category] > 0
   return (
     <div className="results">
       <div className="split">
@@ -277,6 +274,7 @@ export function SearchResults({
             {f}
           </button>
         ))}
+        {!settings.offline && <button onClick={() => openVideos(q)}><Film aria-hidden="true" /> Vídeos</button>}
       </div>
       {all && best && (
         <div className="highlights">
@@ -337,11 +335,10 @@ export function SearchResults({
           </div>
         </>
       )}
-      {(all || category === 'Fichas') && !!referenceTracks.length && (
+      {category === 'Fichas' && !!referenceTracks.length && (
         <section>
-          <Head title="Fichas de canciones" action={all ? () => change('Fichas') : null} />
-          <p className="referenceHint">Abre una ficha para buscar una grabación completa o visitar la fuente.</p>
-          <References tracks={all ? referenceTracks.slice(0, 5) : referenceTracks} Cover={Cover} onOpen={openReference} />
+          <Head title="Fichas de canciones" />
+          <References tracks={referenceTracks} Cover={Cover} onOpen={openReference} />
         </section>
       )}
       {category === 'Fichas' && next('track')}
@@ -367,8 +364,6 @@ export function SearchResults({
           {cards(localLists, openPlaylist)}
         </>
       )}
-      {section('Fichas de artistas', 'Artistas', referenceArtists, (items) => cards(items, openArtist), 'artist')}
-      {section('Fichas de álbumes', 'Álbumes', referenceAlbums, (items) => cards(items, openAlbum), 'album')}
       {(personal || all) && !!localLinks.length && (
         <>
           <Head title="Enlaces externos" />
@@ -398,10 +393,10 @@ export function SearchResults({
               : category === 'Fichas' && !settings.catalogReferences
                 ? 'Puedes activar las fichas de catálogo en Ajustes de búsqueda.'
                 : category === 'Canciones'
-                  ? 'Consulta Fichas si buscas una canción que aún no tiene grabación completa disponible en ALOMS.'
+                  ? 'No encontramos una grabación completa con ese título en el catálogo.'
                   : 'Prueba con otro nombre, busca solo el título o cambia el filtro.',
-          category === 'Canciones' && !settings.offline && settings.catalogReferences ? () => change('Fichas') : null,
-          category === 'Canciones' ? 'Ver fichas' : null,
+          null,
+          null,
           Search,
         )}
       {!localOnly && data.open?.partial && (

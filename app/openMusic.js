@@ -1,13 +1,17 @@
-import { playable, available } from './library'
 import { isOpenAudioUrl, hasOpenCopyLicense } from './openSources'
 import { starterMusic } from './openSeed'
-import { matches, normalize, rank } from './catalog'
+import { matches, normalize } from './catalog'
 import { commonsLicense, mediaText } from './commonsMedia'
+import { netlabelPage } from './netlabelCatalog'
 
 function address(value, allowed) {
   try {
     const url = new URL(value)
-    return url.protocol === 'https:' && !url.port && !url.username && !url.password && allowed(url.hostname)
+    return url.protocol === 'https:' &&
+      !url.port &&
+      !url.username &&
+      !url.password &&
+      allowed(url.hostname)
       ? url.href
       : ''
   } catch {
@@ -59,7 +63,7 @@ async function indexedPage(q, page, signal, copiesOnly) {
       !item.title ||
       /\b(preview|snippet|excerpt|extrait|fragmento|muestra)\b/i.test(item.title) ||
       !Number.isFinite(item.duration) ||
-      item.duration < 40000
+      item.duration < 1000
     )
       return []
     const recording = {
@@ -125,83 +129,103 @@ async function commonsPage(q, page, signal) {
   if (!response.ok) throw Error('La búsqueda de archivos no respondió')
   const data = await response.json()
   if (data.error) throw Error('La búsqueda de archivos no está disponible')
-  const found = (data.query?.pages || []).slice().sort((a, b) => (a.index || 0) - (b.index || 0)).flatMap((entry) => {
-    const f = entry.videoinfo?.[0]
-    const meta = f?.extmetadata || {}
-    const rights = commonsLicense(meta)
-    const licenseName = rights?.code
-    const license = rights?.href
-    const link = address(f?.descriptionurl, (host) => host === 'commons.wikimedia.org')
-    const title = String(entry.title || '')
-      .replace(/^File:/i, '')
-      .replace(/\.[a-z]+$/i, '')
-      .replaceAll('_', ' ')
-    const categories = meta.Categories?.value || ''
-    if (
-      !isOpenAudioUrl(f?.url) ||
-      !license ||
-      !licenseName ||
-      !link ||
-      !Number.isFinite(f.duration) ||
-      f.duration < 40 ||
-      /\b(pronunciation|sound effect|interview|speech|podcast|audiobook|preview|snippet|excerpt|extrait|fragmento|muestra)\b/i.test(title) ||
-      !/music|música|song|chanson|canción|piano|sonata|symphony|sinfonía|jazz|guitar|violin|opera|orchestra|cantata|reggae|hip hop|rap|folk|tango|salsa|rock/i.test(
-        title + ' ' + categories + ' ' + mediaText(meta.ImageDescription?.value),
+  const found = (data.query?.pages || [])
+    .slice()
+    .sort((a, b) => (a.index || 0) - (b.index || 0))
+    .flatMap((entry) => {
+      const f = entry.videoinfo?.[0]
+      const meta = f?.extmetadata || {}
+      const rights = commonsLicense(meta)
+      const licenseName = rights?.code
+      const license = rights?.href
+      const link = address(f?.descriptionurl, (host) => host === 'commons.wikimedia.org')
+      const title = String(entry.title || '')
+        .replace(/^File:/i, '')
+        .replace(/\.[a-z]+$/i, '')
+        .replaceAll('_', ' ')
+      const categories = meta.Categories?.value || ''
+      if (
+        !isOpenAudioUrl(f?.url) ||
+        !license ||
+        !licenseName ||
+        !link ||
+        !Number.isFinite(f.duration) ||
+        f.duration < 40 ||
+        /\b(pronunciation|sound effect|interview|speech|podcast|audiobook|preview|snippet|excerpt|extrait|fragmento|muestra)\b/i.test(
+          title,
+        ) ||
+        !/music|música|song|chanson|canción|piano|sonata|symphony|sinfonía|jazz|guitar|violin|opera|orchestra|cantata|reggae|hip hop|rap|folk|tango|salsa|rock/i.test(
+          title + ' ' + categories + ' ' + mediaText(meta.ImageDescription?.value),
+        )
       )
-    )
-      return []
-    const path = new URL(f.url).pathname
-    const format = /\.(flac|wav|mp3)$/i.test(path) ? path.split('.').at(-1).toUpperCase() : 'OGG'
-    const t = {
-      id: 'ov00000000-0000-4000-8001-' + String(entry.pageid).padStart(12, '0'),
-      title,
-      source: 'openverse',
-      provider: 'wikimedia_audio',
-      seconds: Math.round(f.duration),
-      url: f.url,
-      link,
-      license,
-      licenseName,
-      album: '',
-      artist: mediaText(meta.Artist?.value || meta.Credit?.value).slice(0, 180) || 'Intérprete citado en la ficha',
-      format,
-      audioFormat: { codec: format, lossless: format === 'FLAC' || format === 'WAV' },
-    }
-    t.downloadable = hasOpenCopyLicense(t)
-    return [t]
-  })
+        return []
+      const path = new URL(f.url).pathname
+      const format = /\.(flac|wav|mp3)$/i.test(path) ? path.split('.').at(-1).toUpperCase() : 'OGG'
+      const t = {
+        id: 'ov00000000-0000-4000-8001-' + String(entry.pageid).padStart(12, '0'),
+        title,
+        source: 'openverse',
+        provider: 'wikimedia_audio',
+        seconds: Math.round(f.duration),
+        url: f.url,
+        link,
+        license,
+        licenseName,
+        album: '',
+        artist:
+          mediaText(meta.Artist?.value || meta.Credit?.value).slice(0, 180) ||
+          'Intérprete citado en la ficha',
+        format,
+        audioFormat: { codec: format, lossless: format === 'FLAC' || format === 'WAV' },
+      }
+      t.downloadable = hasOpenCopyLicense(t)
+      return [t]
+    })
   return { items: found, next: data.continue?.gsroffset != null ? page + 1 : null }
 }
 
-export async function openPage(q, page, signal, copiesOnly = false) {
-  page = page || 1
-  const key = [normalize(q), page, copiesOnly].join('|')
+export async function openPage(q, cursor, signal, copiesOnly = false) {
+  const first = !cursor || cursor === 1
+  const pages = first ? { index: 1, commons: 1, labels: 1 } : cursor
+  const key = JSON.stringify([normalize(q), pages, copiesOnly])
   const hit = recent.get(key)
   if (hit && Date.now() - hit.time < 300000) return hit.result
   const deadline = AbortSignal.timeout(10500)
   const request = signal && AbortSignal.any ? AbortSignal.any([signal, deadline]) : signal || deadline
-  const fallback =
-    page === 1
-      ? starterMusic.filter((t) => !q || matches([t.title, t.artist, t.album, t.tags].join(' '), q))
-      : []
-  const sources = [
-    cooldown <= Date.now()
-      ? indexedPage(q, page, request, copiesOnly)
-      : Promise.reject(Error('Catálogo ocupado')),
-    q ? commonsPage(q, page, request) : Promise.resolve({ items: [], next: null }),
-  ]
-  const results = await Promise.allSettled(sources)
+  const fallback = first
+    ? starterMusic.filter((t) => !q || matches([t.title, t.artist, t.album, t.tags].join(' '), q))
+    : []
+  const sources = Object.entries(pages).filter(([type]) => type === 'index' || q)
+  const results = await Promise.allSettled(
+    sources.map(([type, page]) => {
+      if (type === 'commons') return commonsPage(q, page, request)
+      if (type === 'labels') return netlabelPage(q, page, 'audio', request)
+      return cooldown <= Date.now()
+        ? indexedPage(q, page, request, copiesOnly)
+        : Promise.reject(Error('Catálogo ocupado'))
+    }),
+  )
   if (request.aborted && signal?.aborted) throw signal.reason
   const valid = results.flatMap((r) => (r.status === 'fulfilled' ? [r.value] : []))
   const tracks = [...valid.flatMap((r) => r.items), ...fallback]
-  const identity = (track) => track.provider === 'wikimedia_audio' || track.link?.startsWith('https://commons.wikimedia.org/')
-    ? track.url.split('?')[0]
-    : track.url
+  const identity = (track) =>
+    track.provider === 'wikimedia_audio' || track.link?.startsWith('https://commons.wikimedia.org/')
+      ? track.url.split('?')[0]
+      : track.url
   const items = Array.from(new Map(tracks.reverse().map((t) => [identity(t), t])).values())
     .reverse()
     .filter((t) => !copiesOnly || t.downloadable)
   if (!items.length && !valid.length) throw Error('La búsqueda no está disponible')
-  const result = { items, partial: valid.length < sources.length, next: valid.some((r) => r.next !== null) ? page + 1 : null }
+  const next = Object.fromEntries(
+    results.flatMap((result, index) =>
+      result.status === 'fulfilled' && result.value.next ? [[sources[index][0], result.value.next]] : [],
+    ),
+  )
+  const result = {
+    items,
+    partial: valid.length < sources.length || valid.some((page) => page.limited),
+    next: Object.keys(next).length ? next : null,
+  }
   if (!result.partial) {
     if (recent.size > 44) recent.delete(recent.keys().next().value)
     recent.set(key, { time: Date.now(), result })
@@ -209,21 +233,6 @@ export async function openPage(q, page, signal, copiesOnly = false) {
   return result
 }
 
-export async function musicAlternatives(q, settings, local, signal) {
-  const found = local.filter((t) => matches([t.title, t.artist, t.album].join(' '), q))
-  if (!settings.offline) {
-    if (settings.openMusic)
-      try {
-        found.push(...(await openPage(q, 1, signal)).items)
-      } catch {}
-  }
-  return rank(
-    found.filter(
-      (t) => playable(t) && (!settings.offline || available(t)) && (!settings.clean || !t.explicit),
-    ),
-    q,
-  )
-}
 export async function openMix(query, limit = 20) {
   return (await openPage(query, 1)).items.slice(0, limit)
 }
@@ -234,14 +243,18 @@ export function groupOpenTracks(tracks) {
   for (const t of tracks) {
     const who = normalize(t.artist)
     const group = { source: 'openverse', artist: t.artist, art: t.art }
-    if (who && t.artist !== 'Artista desconocido' && !artists.has(who))
-      artists.set(who, {
-        ...group,
-        key: 'ov-artist:' + who,
-        title: t.artist,
-        type: 'Artista',
-        artist: 'Catálogo abierto',
-      })
+    if (who && t.artist !== 'Artista desconocido') {
+      if (!artists.has(who))
+        artists.set(who, {
+          ...group,
+          key: 'ov-artist:' + who,
+          title: t.artist,
+          type: 'Artista',
+          artist: 'Catálogo abierto',
+          ids: [],
+        })
+      artists.get(who).ids.push(t.id)
+    }
     if (t.album) {
       const key = 'ov-album:' + who + '|' + normalize(t.album)
       if (!albums.has(key)) albums.set(key, { ...group, key, title: t.album, type: 'Álbum', ids: [] })
@@ -254,21 +267,9 @@ export function audioVariant(track, prefs) {
   if (!prefs.dataSaver && prefs.preferOriginal && !prefs.losslessPreference) return track.url
   const alternatives = (track.variants || []).filter((f) => isOpenAudioUrl(f.url))
   if (prefs.losslessPreference && prefs.preferOriginal && !prefs.dataSaver)
-    return track.audioFormat?.lossless ? track.url : alternatives.find((f) => f.lossless)?.url || track.url
+    return track.audioFormat?.lossless
+      ? track.url
+      : alternatives.find((f) => f.lossless)?.url || track.url
   const known = alternatives.filter((f) => !f.lossless && f.kbps > 0)
   return known.sort((a, b) => a.kbps - b.kbps)[0]?.url || track.url
-}
-
-export function matchRecording(original, tracks) {
-  if (!original.seconds) return
-  const exact = tracks.filter(
-    (t) =>
-      original.id !== t.id &&
-      normalize(t.title) === normalize(original.title) &&
-      normalize(t.artist) === normalize(original.artist) &&
-      t.seconds &&
-      Math.abs(t.seconds - original.seconds) <= 5,
-  )
-  // Automatically select only a recording already on the device.
-  return exact.find((t) => t.source === 'local')
 }

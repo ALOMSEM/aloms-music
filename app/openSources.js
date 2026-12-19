@@ -1,5 +1,8 @@
+import { archiveMediaUrl } from './netlabelCatalog'
+
 const editable = new Set(['BY', 'BY-SA', 'CC0', 'PDM'])
 export function isOpenAudioUrl(href) {
+  if (archiveMediaUrl(href, ['mp3'])) return true
   try {
     const url = new URL(href)
     if (url.protocol !== 'https:' || url.port || url.username || url.password) return false

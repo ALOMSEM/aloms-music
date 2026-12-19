@@ -90,8 +90,7 @@ import { Preferences, LinkImport, TrackEditor } from './Panels'
 import './style.css'
 import './public.css'
 import './discover.css'
-import { Versions } from './Versions'
-import { musicAlternatives, matchRecording, openMix, groupOpenTracks, audioVariant } from './openMusic'
+import { openMix, openPage, groupOpenTracks, audioVariant } from './openMusic'
 import { starterMusic } from './openSeed'
 import './music15.css'
 import './music16.css'
@@ -1214,71 +1213,15 @@ function App() {
     setPlayingFormat('')
     setFormatNow(null)
   }
-  function findMusic(t, options) {
-    if (t.type === 'track') setSpotify(null)
-    open({ type: 'versions', t, options })
-  }
-  function showFull(t, chooseAnother = false) {
-    if (chooseAnother || t.type === 'track') {
-      findMusic(t)
-      return
-    }
-    open(null)
-    playSet([t])
-  }
-  function chooseVersion(t, choice) {
-    remember([choice])
-    open(null)
-    playSet([choice])
-  }
-  function fullButton(t) {
-    const label = 'Buscar audio'
-    return (
-      <button
-        className="fullAction"
-        aria-label={'Buscar audio · ' + t.title}
-        title="Buscar audio"
-        onClick={() => showFull(t)}
-      >
-        <Play fill="currentColor" />
-        {label}
-      </button>
-    )
-  }
   async function start(id, order, index, fade = 0) {
     const t = byId(id)
     if (!t) return
     const settings = ref.current
     if (settings.clean && t.explicit) return notify('Contenido explícito desactivado')
-    main.current?.querySelector('video')?.pause()
-    if (!playable(t)) {
-      resetAudio()
-      const currentRequest = sequence
-      setSpotify(null)
-      setBusy(true)
-      try {
-        const choices = await musicAlternatives(
-          t.artist + ' ' + t.title,
-          settings,
-          Array.from(deviceSongs.values()),
-        )
-        if (sequence !== currentRequest) return
-        const match = matchRecording(t, choices)
-        if (!match) {
-          findMusic(t, choices)
-          return
-        }
-        remember([match])
-        const updated = order.slice()
-        updated[index] = match.id
-        return start(match.id, updated, index)
-      } finally {
-        if (sequence === currentRequest) setBusy(false)
-      }
-    }
-    if (!playable(t)) return notify('Esta ficha no contiene una grabación disponible')
+    if (!playable(t)) return notify('Esta ficha solo contiene información del catálogo')
     if (settings.offline && !available(t))
       return notify('Desactiva el modo sin conexión para escuchar esta pista')
+    main.current?.querySelector('video')?.pause()
     resetAudio(fade)
     setSpotify(null)
     setBusy(true)
@@ -1356,10 +1299,7 @@ function App() {
   function playSet(ts, i = 0) {
     if (!ts.length) return
     const selected = ts[i]
-    if (!playable(selected)) {
-      if (selected) findMusic(selected)
-      return
-    }
+    if (!playable(selected)) return notify('Elige una canción disponible')
     const q = ids(
       ts.filter(
         (t) => playable(t) && (!ref.current.clean || !t.explicit) && (!ref.current.offline || available(t)),
@@ -1565,7 +1505,7 @@ function App() {
   }
   async function openArtist(a) {
     if (a.source !== 'local' && s.offline) return notify('Se necesita conexión para ver este artista')
-    const dest = { type: 'artist', a }
+    const dest = { type: 'artist', a, ids: a.ids?.slice() || [] }
     go(dest)
     try {
       if (a.source === 'local') {
@@ -1576,11 +1516,12 @@ function App() {
         const data = sample(a)
           ? await artistProfile(a.id)
           : await (async () => {
-              const songs = (await openMix(a.title)).filter((t) => normalize(t.artist) === normalize(a.title))
-              return { songs, albums: groupOpenTracks(songs).albums }
+              const { items, next } = await openPage(a.title)
+              const songs = items.filter((t) => normalize(t.artist) === normalize(a.title))
+              return { songs, albums: groupOpenTracks(songs).albums, next }
             })()
         remember(data.songs)
-        dest.ids = ids(data.songs)
+        dest.ids = [...new Set([...dest.ids, ...ids(data.songs)])]
         dest.albums = data.albums
         dest.next = data.next
         if (data.profile) dest.a = data.profile
@@ -1596,9 +1537,18 @@ function App() {
     refresh()
     try {
       if (dest.type === 'artist') {
-        const data = await discography(dest.a.id, dest.next)
-        dest.albums = unique([...dest.albums, ...data.albums])
-        dest.next = data.next
+        if (sample(dest.a)) {
+          const data = await discography(dest.a.id, dest.next)
+          dest.albums = unique([...dest.albums, ...data.albums])
+          dest.next = data.next
+        } else {
+          const { items, next } = await openPage(dest.a.title, dest.next)
+          const songs = items.filter((t) => normalize(t.artist) === normalize(dest.a.title))
+          remember(songs)
+          dest.ids = [...new Set([...dest.ids, ...ids(songs)])]
+          dest.albums = groupOpenTracks(list(dest.ids)).albums
+          dest.next = next
+        }
       } else {
         const data = await groupTracks(dest.a, dest.next)
         remember(data.songs)
@@ -1616,7 +1566,7 @@ function App() {
     if (!page.next) return null
     return (
       <button className="soft more" disabled={page.waiting} onClick={() => loadMore(page)}>
-        {page.type === 'artist' ? 'Más álbumes' : 'Más canciones'}
+        {page.type === 'artist' && sample(page.a) ? 'Más álbumes' : 'Más canciones'}
         <ChevronDown />
       </button>
     )
@@ -1765,7 +1715,7 @@ function App() {
                     ? toggle()
                     : queuePage
                       ? start(t.id, ids(ts), i)
-                      : playSet(playOrder, i)
+                      : playSet(playOrder, playOrder.findIndex((item) => item.id === t.id))
                 }
               >
                 <span className="number">
@@ -1960,6 +1910,7 @@ function App() {
     return (
       <SearchResults
         query={text}
+        openVideos={(query) => go({ type: 'videos', query })}
         category={category}
         change={(f) => {
           categorize(f)
@@ -2108,7 +2059,7 @@ function App() {
   function body() {
     switch (page.type) {
       case 'videos':
-        return <Videos offline={s.offline} dataSaver={s.dataSaver} locals={videos} selected={selectedVideo}
+        return <Videos key={page.query || ''} initialQuery={page.query} offline={s.offline} dataSaver={s.dataSaver} locals={videos} selected={selectedVideo}
           onSelect={(item) => {
             setSelectedVideo(item)
             main.current?.scrollTo(0, 0)
@@ -2397,17 +2348,17 @@ function App() {
             {filter === 'Referencias' && (
               <>
                 <Head title="Enlaces y fichas guardadas" />
-                <p>Usa una referencia para buscar una grabación disponible.</p>
+                <p>Fichas de catálogo y enlaces guardados.</p>
                 {referenceTracks.length ? (
                   <div className="linkGrid">
                     {referenceTracks.map((t) => (
-                      <button className="linkSong" key={t.id} onClick={() => findMusic(t)}>
+                      <button className="linkSong" key={t.id} onClick={() => open({ type: 'options', t })}>
                         <Cover item={t} />
                         <span className="info">
                           <b>{t.title}</b>
                           <small>{t.artist}</small>
                         </span>
-                        <Search />
+                        <ChevronRight />
                       </button>
                     ))}
                   </div>
@@ -2554,16 +2505,6 @@ function App() {
               </p>
             </>
           )
-        case 'versions':
-          return (
-            <Versions
-              track={t}
-              options={modal.options}
-              settings={s}
-              local={Array.from(deviceSongs.values())}
-              select={(choice) => chooseVersion(t, choice)}
-            />
-          )
         case 'sleep':
           return (
             <>
@@ -2685,8 +2626,6 @@ function App() {
                   </small>
                 </div>
               </div>
-              {(t.source === 'youtube' || sample(t)) &&
-                action(<Search />, 'Buscar audio disponible', () => findMusic(t))}
               {remote(t) &&
                 action(
                   <Bookmark />,
@@ -2738,7 +2677,7 @@ function App() {
                   open(null)
                   notify('Añadida a la cola')
                 })}
-              {action(<ListMusic />, 'Añadir a playlist', () => open({ type: 'add', t }))}
+              {playable(t) && action(<ListMusic />, 'Añadir a playlist', () => open({ type: 'add', t }))}
               {page.type === 'playlist' &&
                 pageList &&
                 action(<X />, 'Quitar de esta playlist', () => {
@@ -2957,7 +2896,6 @@ function App() {
         {spotify.type === 'track' && spotify.title && (
           <div className="spotifyFull">
             <p>{spotify.title}</p>
-            {fullButton(spotify)}
           </div>
         )}
         <a target="_blank" href={spotify.url} rel="noreferrer">

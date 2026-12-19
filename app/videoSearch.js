@@ -1,4 +1,5 @@
 import { commonsLicense, mediaText, publicUrl } from './commonsMedia'
+import { archiveMediaUrl, netlabelLink, netlabelPage } from './netlabelCatalog'
 
 const endpoint = 'https://commons.wikimedia.org/w/api.php'
 const topics =
@@ -102,7 +103,7 @@ const collections = [
   [/^(trenes|ferrocarril|trains|railway)$/, 'Videos of trains'],
 ]
 
-export async function searchVideos(query, cursor, signal) {
+async function searchCommonsVideos(query, cursor, signal) {
   const q = query
     .replace(/[^\p{L}\p{N}]+/gu, ' ')
     .trim()
@@ -189,11 +190,50 @@ export async function searchVideos(query, cursor, signal) {
   return load(cursor?.kind || 'search', cursor?.token)
 }
 
+export async function searchVideos(query, cursor, signal) {
+  if (isVideoLink(query)) {
+    const items = await netlabelLink(query.trim(), signal)
+    if (items === null) return searchCommonsVideos(query, null, signal)
+    return {
+      items,
+      next: null,
+      notice: items.length
+        ? ''
+        : 'La ficha no contiene un vídeo disponible con una licencia compatible.',
+    }
+  }
+  const requests = Object.entries(cursor || { commons: null, labels: 1 })
+  const results = await Promise.allSettled(
+    requests.map(([source, offset]) =>
+      source === 'commons'
+        ? searchCommonsVideos(query, offset, signal)
+        : netlabelPage(query, offset, 'movies', signal),
+    ),
+  )
+  if (signal.aborted) throw signal.reason
+  const available = results.flatMap((result) => (result.status === 'fulfilled' ? [result.value] : []))
+  if (!available.length) throw new Error('El catálogo de vídeos no está disponible')
+  const next = Object.fromEntries(
+    results.flatMap((result, index) =>
+      result.status === 'fulfilled' && result.value.next
+        ? [[requests[index][0], result.value.next]]
+        : [],
+    ),
+  )
+  return {
+    items: available.flatMap((page) => page.items),
+    next: Object.keys(next).length ? next : null,
+    limited: available.length !== requests.length || available.some((page) => page.limited),
+  }
+}
+
 const maximumVideoBytes = 150 * 1024 * 1024
 
 export async function fetchOpenVideo(item, signal, onProgress) {
-  const source = mediaUrl(item.url)
-  if (!source || !/^commons:\d+$/.test(item.id) || !item.licenseUrl)
+  const source = /^commons:\d+$/.test(item.id)
+    ? mediaUrl(item.url)
+    : archiveMediaUrl(item.url, ['mp4', 'webm'])
+  if (!source || item.downloadable === false || !item.licenseUrl)
     throw new Error('La fuente no ofrece una copia guardable.')
   const response = await fetch(source, { credentials: 'omit', redirect: 'error', signal })
   const type = response.headers.get('Content-Type')?.split(';')[0]

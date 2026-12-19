@@ -15,9 +15,9 @@ En Windows, cierra ALOMS y sustituye el ejecutable anterior. El archivo portáti
 
 ## Usar la app
 
-- **Música abierta** incluye una colección inicial con créditos y licencia por grabación. **Buscar** encuentra grabaciones completas, artistas y álbumes. **Fichas** muestra referencias con enlace a sus fuentes.
+- **Buscar** encuentra canciones completas, artistas y álbumes. Al pulsar una canción se reproduce su archivo. **Fichas** reúne información de catálogo en una pestaña aparte.
 - **Importar** añade archivos propios y copias de playlists. **Descargas** conserva las grabaciones autorizadas en el dispositivo y ofrece opciones de formato y calidad.
-- **Vídeos → En abierto** busca por título o tema. También puedes pegar un enlace a una ficha compatible y pulsar **Buscar**. Abre un resultado para verlo a pantalla completa y usa **Guardar vídeo** para tener una copia local.
+- **Vídeos → En abierto** busca por título o tema y admite enlaces de fichas compatibles. También puedes pasar de una búsqueda de música a **Vídeos** con el mismo texto. Abre un resultado para verlo a pantalla completa. El botón **Guardar vídeo** aparece cuando la licencia admite una copia.
 - **Mis vídeos** abre tus archivos importados y las copias guardadas, con sus créditos si proceden del catálogo.
 - **Letra** muestra letras sincronizadas o archivos LRC y TXT en modo de lectura.
 
