@@ -1,4 +1,4 @@
-# Créditos y privacidad de ALOMS MUSIC 1.13
+# Créditos y privacidad de ALOMS MUSIC 1.14
 
 ## Tu biblioteca
 
@@ -22,6 +22,8 @@ Cada grabación abierta enlaza a su ficha de origen y su licencia desde el menú
 - «Sonata para dos pianos, K. 448 · I. Allegro con spirito», Mozart, grabada por Alton con otro intérprete, [ficha de origen](https://commons.wikimedia.org/wiki/File:Mozart_K448.ogg) · [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)
 
 ## Vídeos y letras
+
+**PeerTube** consulta Sepia Search y una selección de servidores de PeerTube. Al reproducir un vídeo, su servidor recibe la solicitud de reproducción mediante el reproductor oficial. ALOMS desactiva el intercambio P2P en ese reproductor. Los vídeos que aparecen son públicos y tienen una licencia abierta indicada por la fuente.
 
 **En abierto** envía la consulta a Wikimedia Commons, que proporciona archivos con licencias abiertas. En Android, al pulsar **Copiar y abrir YTDLnis**, ALOMS guarda la consulta en el portapapeles del dispositivo y abre la aplicación instalada. La consulta se envía al proveedor configurado en YTDLnis cuando buscas allí. Las miniaturas y los vídeos se solicitan al abrir la sección o el reproductor. Cada ficha muestra el crédito, la licencia y el enlace a la obra original. El ahorro de datos omite las miniaturas externas y la precarga de vídeo.
 

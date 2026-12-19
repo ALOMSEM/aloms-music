@@ -93,7 +93,7 @@ public final class Player extends Activity {
                 Uri uri = req.getUrl();
                 if(HOME.equals(uri.toString()))return false;
                 String host=uri.getHost();
-                if("https".equals(uri.getScheme()) && (isMusic(uri)||"www.deezer.com".equals(host)||"open.spotify.com".equals(host)||"accounts.spotify.com".equals(host)||"www.jamendo.com".equals(host)||"commons.wikimedia.org".equals(host)||"creativecommons.org".equals(host)||"audius.co".equals(host)||"www.spotify.com".equals(host))){
+                if("https".equals(uri.getScheme()) && (isMusic(uri)||isPeerTubeSource(uri)||"www.deezer.com".equals(host)||"open.spotify.com".equals(host)||"accounts.spotify.com".equals(host)||"www.jamendo.com".equals(host)||"commons.wikimedia.org".equals(host)||"creativecommons.org".equals(host)||"audius.co".equals(host)||"www.spotify.com".equals(host))){
                     try{startActivity(new Intent(Intent.ACTION_VIEW,uri));}
                     catch(ActivityNotFoundException e){Toast.makeText(Player.this,"No hay navegador disponible",Toast.LENGTH_SHORT).show();}
                 }
@@ -174,6 +174,12 @@ public final class Player extends Activity {
     @Override protected void onNewIntent(Intent intent){
         super.onNewIntent(intent);
         receive(intent);
+    }
+    private boolean isPeerTubeSource(Uri uri){
+        String path=uri.getPath(), host=uri.getHost();
+        if(uri.getPort()!=-1 || uri.getUserInfo()!=null || path==null || !path.startsWith("/videos/watch/"))return false;
+        return "video.blender.org".equals(host)||"tilvids.com".equals(host)||"framatube.org".equals(host)||
+            "video.hardlimit.com".equals(host)||"tube-sciences-technologies.apps.education.fr".equals(host);
     }
     private boolean isMusic(Uri uri){
         return "https".equals(uri.getScheme()) && ("music.youtube.com".equals(uri.getHost()) ||

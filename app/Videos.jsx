@@ -13,13 +13,14 @@ import {
 } from 'lucide-react'
 import { clock, size } from './library'
 import { searchVideos, videoWords } from './videoSearch'
+import { loadPeerTubePlayer, searchPeerTube } from './peerTube'
 import { readVideo, removeVideo, videoAccept } from './videoLibrary'
 import './videos19.css'
 
 const emptySearch = { items: [], next: null, pending: false, failed: false, limited: false }
 
-function useVideoSearch(query, enabled) {
-  const key = enabled ? query.trim() : ''
+function useVideoSearch(query, mode, spanish) {
+  const key = query ? JSON.stringify([mode, query, mode === 'peer' && spanish]) : ''
   const [results, setResults] = useState(emptySearch)
   const request = useRef()
 
@@ -37,7 +38,10 @@ function useVideoSearch(query, enabled) {
       failed: false,
     }))
     try {
-      const result = await searchVideos(key, offset, controller.signal)
+      const result =
+        mode === 'peer'
+          ? await searchPeerTube(query, offset, controller.signal, spanish)
+          : await searchVideos(query, offset, controller.signal)
       if (context.signal.aborted) return
       if (controller.signal.aborted) throw controller.signal.reason
       setResults((previous) => ({
@@ -90,9 +94,11 @@ export function Videos({
   onRemove,
   onVideoPlay,
 }) {
-  const [mode, setMode] = useState(onCompanion ? 'companion' : 'open')
+  const [mode, setMode] = useState('peer')
   const [query, setQuery] = useState('')
-  const [submitted, setSubmitted] = useState('')
+  const [submitted, setSubmitted] = useState(null)
+  const [spanish, setSpanish] = useState(false)
+  const [playerAttempt, retryPlayer] = useState(0)
   const [source, setSource] = useState(null)
   const [problem, setProblem] = useState('')
   const [deleting, setDeleting] = useState(false)
@@ -100,13 +106,15 @@ export function Videos({
   const searchInput = useRef()
   const player = useRef()
   const currentMode = offline ? 'local' : mode
-  const active = selected?.url && offline ? undefined : selected
+  const active = offline && (selected?.url || selected?.peer) ? undefined : selected
+  const searchable = currentMode === 'open' || currentMode === 'peer'
+  const submittedQuery = searchable && submitted?.mode === currentMode ? submitted.query : ''
   const terms = videoWords(query)
-  const remote = useVideoSearch(submitted, currentMode === 'open')
+  const remote = useVideoSearch(submittedQuery, currentMode, spanish)
   const offered =
     currentMode === 'local'
       ? locals.filter((item) => terms.split(' ').every((term) => videoWords(item.title).includes(term)))
-      : currentMode === 'open'
+      : searchable
         ? remote.items
         : []
 
@@ -115,23 +123,33 @@ export function Videos({
     setDeleting(false)
     setSource(null)
     if (!active || active.url) return
-    let cancelled = false
+    const controller = new AbortController()
+    if (active.peer) {
+      loadPeerTubePlayer(active, controller.signal)
+        .then((url) => {
+          if (!controller.signal.aborted) setSource({ id: active.id, url })
+        })
+        .catch(() => {
+          if (!controller.signal.aborted) setProblem('No se pudo abrir este vídeo público en PeerTube.')
+        })
+      return () => controller.abort()
+    }
     let url
     readVideo(active.id)
       .then((file) => {
-        if (cancelled) return
+        if (controller.signal.aborted) return
         if (!file) throw new Error()
         url = URL.createObjectURL(file)
         setSource({ id: active.id, url })
       })
       .catch(() => {
-        if (!cancelled) setProblem('No se pudo abrir la copia guardada de este vídeo.')
+        if (!controller.signal.aborted) setProblem('No se pudo abrir la copia guardada de este vídeo.')
       })
     return () => {
-      cancelled = true
+      controller.abort()
       if (url) URL.revokeObjectURL(url)
     }
-  }, [active?.id])
+  }, [active?.id, playerAttempt])
 
   const src = active?.url || (source?.id === active?.id && source?.url) || ''
   const poster = active?.poster && !dataSaver ? active.poster : undefined
@@ -145,18 +163,19 @@ export function Videos({
   function submit(e) {
     e.preventDefault()
     if (currentMode === 'companion') {
-      player.current?.pause()
+      player.current?.pause?.()
+      if (active?.peer) onClose()
       onCompanion(query.trim())
     }
-    if (currentMode === 'open' && terms.length > 1) {
-      if (submitted === query.trim() && remote.failed) remote.more?.()
-      else setSubmitted(query.trim())
+    if (searchable && terms.length > 1) {
+      if (submittedQuery === query.trim() && remote.failed) remote.more?.()
+      else setSubmitted({ mode: currentMode, query: query.trim() })
     }
     searchInput.current?.blur()
   }
   function clearSearch() {
     setQuery('')
-    setSubmitted('')
+    setSubmitted(null)
     searchInput.current?.focus()
   }
 
@@ -184,9 +203,10 @@ export function Videos({
           {(offline
             ? [['local', 'Mis vídeos']]
             : [
-                ...(onCompanion ? [['companion', 'YTDLnis']] : []),
+                ['peer', 'PeerTube'],
                 ['open', 'En abierto'],
                 ['local', 'Mis vídeos'],
+                ...(onCompanion ? [['companion', 'YTDLnis']] : []),
               ]
           ).map(([id, label]) => (
             <button
@@ -213,7 +233,7 @@ export function Videos({
               placeholder={
                 currentMode === 'companion'
                   ? 'Escribe la consulta para YTDLnis'
-                  : currentMode === 'open'
+                  : searchable
                     ? 'Buscar por título o tema'
                     : 'Buscar en mis vídeos'
               }
@@ -243,11 +263,7 @@ export function Videos({
             )}
           </div>
           {currentMode !== 'local' && (
-            <button
-              className="primary videoSubmit"
-              type="submit"
-              disabled={currentMode === 'open' && terms.length < 2}
-            >
+            <button className="primary videoSubmit" type="submit" disabled={searchable && terms.length < 2}>
               {currentMode === 'companion'
                 ? query.trim()
                   ? 'Copiar y abrir YTDLnis'
@@ -261,6 +277,19 @@ export function Videos({
             </button>
           )}
         </form>
+        {currentMode === 'peer' && (
+          <label className="videoLanguage">
+            Idioma
+            <select
+              aria-label="Idioma de PeerTube"
+              value={spanish ? 'es' : 'all'}
+              onChange={(e) => setSpanish(e.target.value === 'es')}
+            >
+              <option value="all">Todos</option>
+              <option value="es">Español</option>
+            </select>
+          </label>
+        )}
         {currentMode === 'companion' && (
           <p className="videoSearchHint" id="videoSearchHint">
             Pega la consulta en el buscador de YTDLnis. Para ver un vídeo guardado en ALOMS, comparte su
@@ -271,26 +300,54 @@ export function Videos({
       {active && (
         <div className="videoNow">
           {src ? (
-            <video
-              key={active.id}
-              ref={player}
-              src={src}
-              poster={poster}
-              controls
-              controlsList="nodownload"
-              playsInline
-              preload={active.url && dataSaver ? 'none' : 'metadata'}
-              onPlay={onVideoPlay}
-              aria-label={'Reproductor de ' + active.title}
-              onError={() =>
-                setProblem(
-                  'No se pudo reproducir este archivo. Comprueba la conexión o prueba con MP4 o WebM.',
-                )
-              }
-            />
+            active.peer ? (
+              <div key={active.id} className="videoPeerSurface" ref={player}>
+                <iframe
+                  className="videoPeerFrame"
+                  src={src}
+                  title={'Reproductor de ' + active.title}
+                  sandbox="allow-scripts allow-same-origin allow-presentation"
+                  allow="fullscreen; picture-in-picture"
+                  allowFullScreen
+                  referrerPolicy="no-referrer"
+                />
+                <button
+                  type="button"
+                  className="soft videoExitFullscreen"
+                  aria-label="Salir de pantalla completa"
+                  onClick={() => document.exitFullscreen()}
+                >
+                  <X />
+                </button>
+              </div>
+            ) : (
+              <video
+                key={active.id}
+                ref={player}
+                src={src}
+                poster={poster}
+                controls
+                controlsList="nodownload"
+                playsInline
+                preload={active.url && dataSaver ? 'none' : 'metadata'}
+                onPlay={onVideoPlay}
+                aria-label={'Reproductor de ' + active.title}
+                onError={() =>
+                  setProblem(
+                    'No se pudo reproducir este archivo. Comprueba la conexión o prueba con MP4 o WebM.',
+                  )
+                }
+              />
+            )
           ) : (
             <div className="videoBackdrop">
-              <Film />
+              {active.peer && !problem ? (
+                <span role="status">
+                  <LoaderCircle className="spin lyricSpinner" /> Abriendo PeerTube…
+                </span>
+              ) : (
+                <Film />
+              )}
             </div>
           )}
           <div className="videoDetails">
@@ -319,7 +376,7 @@ export function Videos({
                   <Maximize />
                 </button>
               )}
-              {!active.url && (
+              {!active.url && !active.peer && (
                 <button
                   className="soft"
                   type="button"
@@ -337,6 +394,11 @@ export function Videos({
           {problem && (
             <p className="videoMessage" role="status">
               {problem}
+              {active.peer && !src && (
+                <button className="soft" type="button" onClick={() => retryPlayer((attempt) => attempt + 1)}>
+                  Reintentar vídeo
+                </button>
+              )}
             </p>
           )}
           {deleting && (
@@ -366,9 +428,7 @@ export function Videos({
       )}
       {currentMode !== 'companion' && (
         <div className="videoResults" aria-busy={remote.pending}>
-          {currentMode === 'open' && submitted && (
-            <h2 className="videoResultTitle">Resultados de «{submitted}»</h2>
-          )}
+          {submittedQuery && <h2 className="videoResultTitle">Resultados de «{submittedQuery}»</h2>}
           {offered.length ? (
             <div className="videoGrid">
               {offered.map((item) => (
@@ -412,9 +472,11 @@ export function Videos({
                   ? terms
                     ? 'No tienes vídeos guardados con ese nombre.'
                     : 'Todavía no tienes vídeos guardados.'
-                  : submitted
+                  : submittedQuery
                     ? 'No hay vídeos compatibles para esta búsqueda.'
-                    : 'Busca vídeos de licencia abierta para reproducirlos en ALOMS.'}
+                    : currentMode === 'peer'
+                      ? 'Busca vídeos públicos de licencia abierta en PeerTube.'
+                      : 'Busca vídeos de licencia abierta para reproducirlos en ALOMS.'}
               </p>
             )
           )}
@@ -425,12 +487,16 @@ export function Videos({
           )}
           {remote.limited && !remote.pending && (
             <p className="referenceHint" role="status">
-              Mostrando resultados del catálogo alternativo.
+              {currentMode === 'peer'
+                ? 'Algunos servidores de PeerTube están temporalmente indisponibles.'
+                : 'Mostrando resultados del catálogo alternativo.'}
             </p>
           )}
           {remote.failed && (
             <div className="videoMessage" role="status">
-              El catálogo de vídeos no respondió.{' '}
+              {currentMode === 'peer'
+                ? 'PeerTube no respondió a esta búsqueda.'
+                : 'El catálogo de vídeos no respondió.'}{' '}
               <button className="soft" onClick={remote.more}>
                 Reintentar
               </button>

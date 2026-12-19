@@ -1251,6 +1251,7 @@ function App() {
     const settings = ref.current
     if (settings.clean && t.explicit) return notify('Contenido explícito desactivado')
     main.current?.querySelector('video')?.pause()
+    if (selectedVideo?.peer) setSelectedVideo(null)
     if (!playable(t)) {
       resetAudio()
       const currentRequest = sequence
@@ -1387,6 +1388,7 @@ function App() {
     }
     setSpotify(null)
     main.current?.querySelector('video')?.pause()
+    if (selectedVideo?.peer) setSelectedVideo(null)
     audio.play().catch(() => notify('No se pudo continuar la reproducción'))
   }
   function nextIndex(r, delta, auto) {
@@ -2109,7 +2111,11 @@ function App() {
     switch (page.type) {
       case 'videos':
         return <Videos offline={s.offline} dataSaver={s.dataSaver} locals={videos} selected={selectedVideo}
-          onSelect={(item) => { setSelectedVideo(item); main.current?.scrollTo(0, 0) }}
+          onSelect={(item) => {
+            if (item.peer) pauseActive()
+            setSelectedVideo(item)
+            main.current?.scrollTo(0, 0)
+          }}
           onClose={() => setSelectedVideo(null)} onImport={receiveVideos}
           onCompanion={androidDeck ? (query) => {
             if (!window.androidPort) return notify('Vuelve a intentarlo en unos segundos')

@@ -1,10 +1,10 @@
-# ALOMS MUSIC 1.13
+# ALOMS MUSIC 1.14
 
 Reproductor de Windows y Android con biblioteca local y un catálogo en línea de grabaciones completas con licencia abierta. La aplicación no tiene anuncios, pagos, contador de saltos ni registro propio. Los catálogos externos determinan las grabaciones, calidades y permisos disponibles.
 
 ## Empezar
 
-1. En Windows 10 u 11 x64, abre **ALOMS-MUSIC-1.13-windows-x64.exe** con el [runtime WebView2 Evergreen](https://developer.microsoft.com/microsoft-edge/webview2/) disponible. En Android 8 o posterior instala el APK y usa un Android System WebView actualizado.
+1. En Windows 10 u 11 x64, abre **ALOMS-MUSIC-1.14-windows-x64.exe** con el [runtime WebView2 Evergreen](https://developer.microsoft.com/microsoft-edge/webview2/) disponible. En Android 8 o posterior instala el APK y usa un Android System WebView actualizado.
 2. En **Inicio**, abre **Grabaciones abiertas** para explorar la selección inicial con 55 fichas y sus créditos. En **Importar**, elige música del dispositivo o una lista. Los archivos se copian al almacenamiento privado de ALOMS.
 3. En **Buscar**, escribe un título o artista. **Canciones** reúne las grabaciones completas y **Fichas** muestra títulos de referencia con acceso a su fuente y a la búsqueda de audio. Los filtros **Artistas** y **Álbumes** también muestran sus fichas. Las canciones que puedes guardar están en **Descargables**. Las grabaciones abiertas tienen enlaces a sus créditos y a la licencia en el menú de pista. Las referencias externas guardadas permanecen separadas en **Tu biblioteca → Referencias**.
 4. Si actualizas, instala el APK de la misma firma sobre el existente. Para abrir una versión nueva de Windows, cierra la anterior y ejecuta el nuevo archivo. La biblioteca permanece en el dispositivo.
@@ -25,6 +25,7 @@ En Windows puedes mantener la música al cerrar la ventana y abrir Ajustes con C
 
 ## Vídeos y letras
 
+- En **Vídeos → PeerTube**, escribe un título o tema. Puedes filtrar por español y abrir los resultados públicos de licencia abierta en el reproductor oficial dentro de ALOMS.
 - En Android, abre **Vídeos → YTDLnis**. Escribe tu consulta y pulsa **Copiar y abrir YTDLnis**. Pégala en el buscador de esa app. Para abrir en ALOMS un vídeo que tengas guardado, elige **Compartir archivo → ALOMS MUSIC** en YTDLnis.
 - **En abierto** busca vídeos de licencia abierta para reproducir dentro de ALOMS. **Mis vídeos** permite buscar en los archivos guardados. En Windows, usa **Ctrl + K** para enfocar y ampliar el buscador de la pantalla actual. El reproductor tiene controles de volumen, avance y pantalla completa.
 - Usa **Importar vídeos** para guardar tus archivos. En Android también puedes compartir un archivo de vídeo desde otra app y elegir **ALOMS MUSIC**. En Windows puedes arrastrar vídeos a la ventana. Las copias del dispositivo aparecen en **Mis vídeos** y funcionan sin conexión. Puedes quitar la copia de ALOMS desde el reproductor. MP4 y WebM son los formatos recomendados.

@@ -14,7 +14,7 @@ using Microsoft.Web.WebView2.WinForms;
 
 [assembly: AssemblyTitle("ALOMS MUSIC")]
 [assembly: AssemblyCompany("ALOMS")]
-[assembly: AssemblyVersion("1.13.0.0")]
+[assembly: AssemblyVersion("1.14.0.0")]
 
 static class Launcher {
     internal static readonly string Root = StorageRoot();
@@ -141,7 +141,7 @@ sealed class PlayerWindow : Form {
     static void External(string target) {
         Uri uri;
         if(!Uri.TryCreate(target,UriKind.Absolute,out uri) || uri.Scheme!="https") return;
-        if(IsMusic(uri) || uri.Host=="www.deezer.com" || uri.Host=="open.spotify.com" || uri.Host=="accounts.spotify.com" || uri.Host=="audius.co" || uri.Host=="www.jamendo.com" || uri.Host=="commons.wikimedia.org" || uri.Host=="creativecommons.org" || uri.Host=="www.spotify.com"){
+        if(IsMusic(uri) || IsPeerTubeSource(uri) || uri.Host=="www.deezer.com" || uri.Host=="open.spotify.com" || uri.Host=="accounts.spotify.com" || uri.Host=="audius.co" || uri.Host=="www.jamendo.com" || uri.Host=="commons.wikimedia.org" || uri.Host=="creativecommons.org" || uri.Host=="www.spotify.com"){
             try {Process.Start(new ProcessStartInfo(uri.AbsoluteUri){ UseShellExecute=true });} catch {}
         }
     }
@@ -208,14 +208,19 @@ sealed class PlayerWindow : Form {
         }
     }
 
+    static bool IsPeerTubeSource(Uri url) {
+        if(!url.IsDefaultPort || url.UserInfo.Length!=0 || !url.AbsolutePath.StartsWith("/videos/watch/",StringComparison.Ordinal))return false;
+        return url.Host=="video.blender.org" || url.Host=="tilvids.com" || url.Host=="framatube.org" ||
+            url.Host=="video.hardlimit.com" || url.Host=="tube-sciences-technologies.apps.education.fr";
+    }
     static bool IsMusic(Uri url) {
         return url.Scheme=="https" && url.IsDefaultPort && (url.Host=="music.youtube.com" ||
             url.Host=="www.youtube.com" || url.Host=="m.youtube.com");
     }
     async void Init(object sender, EventArgs e) {
         try {
-            CatalogClient.DefaultRequestHeaders.UserAgent.ParseAdd("ALOMSMusic/1.13");
-            AudioClient.DefaultRequestHeaders.UserAgent.ParseAdd("ALOMSMusic/1.13 (open-licensed audio player)");
+            CatalogClient.DefaultRequestHeaders.UserAgent.ParseAdd("ALOMSMusic/1.14");
+            AudioClient.DefaultRequestHeaders.UserAgent.ParseAdd("ALOMSMusic/1.14 (open-licensed audio player)");
             var options = new CoreWebView2EnvironmentOptions("--autoplay-policy=no-user-gesture-required");
             var env = await CoreWebView2Environment.CreateAsync(null, Path.Combine(Launcher.Root,"Profile"),options);
             await browser.EnsureCoreWebView2Async(env);

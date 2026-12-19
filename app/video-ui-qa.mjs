@@ -72,6 +72,108 @@ export async function testVideoUi(page, { mobile = false } = {}) {
   console.log('Pantalla sin recomendaciones, catálogo abierto, búsqueda local y barra expansible verificados')
 }
 
+export async function testPeerTubeUi(page) {
+  const host = 'https://video.blender.org'
+  const id = '3d95fb3d-c866-42c8-9db1-fe82f48ccb95'
+  const secondId = 'c8a9e611-0d0a-42ba-9bef-7d93bc7d7a11'
+  const item = {
+    name: 'Spring de prueba',
+    uuid: id,
+    url: host + '/videos/watch/' + id,
+    privacy: { id: 1 },
+    licence: { id: 1 },
+    language: { id: 'es-419' },
+    nsfw: false,
+    nsfwFlags: 0,
+    isLive: false,
+    duration: 54,
+    account: { host: 'video.blender.org' },
+    channel: { displayName: 'Canal de prueba' },
+  }
+  const expanded = { ...item, state: { id: 1 }, embedPath: '/videos/embed/8B5QmoLSS3mWJ4fmZZu3Ye' }
+  const withCORS = { 'Access-Control-Allow-Origin': '*' }
+  let spanishRequested = false
+  await page.route(
+    /https:\/\/(sepiasearch\.org|video\.blender\.org|tilvids\.com|video\.hardlimit\.com|tube-sciences-technologies\.apps\.education\.fr)\/api\/v1\/search\/videos\?/,
+    (route) => {
+      const url = new URL(route.request().url())
+      if (url.hostname !== 'sepiasearch.org')
+        return route.fulfill({ json: { data: [], total: 0 }, headers: withCORS })
+      spanishRequested ||= url.searchParams.get('languageOneOf') === 'es'
+      assert.equal(url.searchParams.get('nsfw'), 'false')
+      return route.fulfill({
+        json: {
+          total: 5,
+          data: [
+            item,
+            {
+              ...item,
+              uuid: secondId,
+              name: 'Ficha cuyo permiso cambió',
+              url: host + '/videos/watch/' + secondId,
+            },
+            { ...item, name: 'Contenido sensible de prueba', nsfwFlags: 2 },
+            { ...item, name: 'Sin licencia de prueba', licence: { id: 9 } },
+            {
+              ...item,
+              name: 'Servidor no aprobado',
+              url: 'https://example.org/videos/watch/' + id,
+              account: { host: 'example.org' },
+            },
+          ],
+        },
+        headers: withCORS,
+      })
+    },
+  )
+  await page.route(host + '/api/v1/videos/' + id, (route) =>
+    route.fulfill({ json: expanded, headers: withCORS }),
+  )
+  await page.route(host + '/api/v1/videos/' + secondId, (route) =>
+    route.fulfill({
+      json: { ...expanded, uuid: secondId, privacy: { id: 3 } },
+      headers: withCORS,
+    }),
+  )
+  await page.route(host + '/videos/embed/**', (route) =>
+    route.fulfill({
+      contentType: 'text/html',
+      body: '<!doctype html><title>Reproductor de prueba</title><p>Reproductor oficial</p>',
+    }),
+  )
+
+  const button = (name) => page.getByRole('button', { name, exact: true }).filter({ visible: true }).first()
+  await button('Vídeos').click()
+  assert.equal(await button('PeerTube').getAttribute('aria-pressed'), 'true')
+  const search = page.getByRole('searchbox', { name: 'Buscar vídeos' })
+  await page.getByRole('combobox', { name: 'Idioma de PeerTube' }).selectOption('es')
+  await search.fill('blender')
+  await search.press('Enter')
+  await button('Abrir vídeo Spring de prueba').waitFor()
+  assert.equal(spanishRequested, true)
+  assert.equal(await page.locator('.videoCard').count(), 2)
+  await button('Abrir vídeo Spring de prueba').click()
+  const frame = page.locator('iframe.videoPeerFrame')
+  await frame.waitFor()
+  assert.match(await frame.getAttribute('src'), /^https:\/\/video\.blender\.org\/videos\/embed\/.+\?p2p=0$/)
+  await page.frameLocator('iframe.videoPeerFrame').getByText('Reproductor oficial').waitFor()
+  await button('Pantalla completa').click()
+  await page.waitForFunction(() => document.fullscreenElement?.classList.contains('videoPeerSurface'))
+  await button('Salir de pantalla completa').click()
+  await page.waitForFunction(() => !document.fullscreenElement)
+  await button('Cerrar vídeo').click()
+  await button('Abrir vídeo Ficha cuyo permiso cambió').click()
+  await page
+    .locator('.videoNow [role=status]')
+    .filter({ hasText: 'No se pudo abrir este vídeo público en PeerTube.' })
+    .waitFor()
+  assert.equal(await frame.count(), 0)
+  await button('Cerrar vídeo').click()
+  console.log(
+    'PeerTube: idioma español, dominios y licencias verificados, reproductor sin P2P y pantalla completa',
+  )
+}
+
 async function testCompanion(browser) {
   const page = await browser.newPage({ viewport: { width: 390, height: 780 }, userAgent: 'ALOMS QA Android' })
   const appAssets = 'https://appassets.androidplatform.net'
@@ -98,6 +200,7 @@ async function testCompanion(browser) {
     await page.goto(appAssets + '/index.html')
     await page.waitForFunction(() => !!window.androidPort)
     await page.getByRole('button', { name: 'Vídeos', exact: true }).filter({ visible: true }).click()
+    await page.getByRole('button', { name: 'YTDLnis', exact: true }).click()
     await page.getByRole('button', { name: 'Abrir YTDLnis', exact: true }).click()
     const search = page.getByRole('searchbox', { name: 'Buscar vídeos' })
     await search.fill('  documentales de astronomía  ')
@@ -119,6 +222,8 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const app = await server()
   try {
     await testVideoUi(app.page)
+    await app.page.reload()
+    await testPeerTubeUi(app.page)
     await app.page.setViewportSize({ width: 390, height: 780 })
     await app.page.emulateMedia({ reducedMotion: 'reduce' })
     await app.page.reload()
