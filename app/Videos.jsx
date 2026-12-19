@@ -12,7 +12,6 @@ import {
   X,
 } from 'lucide-react'
 import { clock, size } from './library'
-import { videoWebTarget } from './videoWeb.mjs'
 import { searchVideos, videoWords } from './videoSearch'
 import { readVideo, removeVideo, videoAccept } from './videoLibrary'
 import './videos19.css'
@@ -86,11 +85,12 @@ export function Videos({
   selected,
   onSelect,
   onClose,
+  onCompanion,
   onImport,
   onRemove,
   onVideoPlay,
 }) {
-  const [mode, setMode] = useState('web')
+  const [mode, setMode] = useState(onCompanion ? 'companion' : 'open')
   const [query, setQuery] = useState('')
   const [submitted, setSubmitted] = useState('')
   const [source, setSource] = useState(null)
@@ -98,13 +98,11 @@ export function Videos({
   const [deleting, setDeleting] = useState(false)
   const input = useRef()
   const searchInput = useRef()
-  const externalLink = useRef()
   const player = useRef()
   const currentMode = offline ? 'local' : mode
   const active = selected?.url && offline ? undefined : selected
   const terms = videoWords(query)
   const remote = useVideoSearch(submitted, currentMode === 'open')
-  const webTarget = currentMode === 'web' ? videoWebTarget(query) : null
   const offered =
     currentMode === 'local'
       ? locals.filter((item) => terms.split(' ').every((term) => videoWords(item.title).includes(term)))
@@ -146,7 +144,10 @@ export function Videos({
   }
   function submit(e) {
     e.preventDefault()
-    if (currentMode === 'web') externalLink.current?.click()
+    if (currentMode === 'companion') {
+      player.current?.pause()
+      onCompanion(query.trim())
+    }
     if (currentMode === 'open' && terms.length > 1) {
       if (submitted === query.trim() && remote.failed) remote.more?.()
       else setSubmitted(query.trim())
@@ -183,7 +184,7 @@ export function Videos({
           {(offline
             ? [['local', 'Mis vídeos']]
             : [
-                ['web', 'En la web'],
+                ...(onCompanion ? [['companion', 'YTDLnis']] : []),
                 ['open', 'En abierto'],
                 ['local', 'Mis vídeos'],
               ]
@@ -208,10 +209,10 @@ export function Videos({
               aria-label="Buscar vídeos"
               enterKeyHint="search"
               autoComplete="off"
-              aria-describedby={currentMode === 'web' ? 'videoSearchHint' : undefined}
+              aria-describedby={currentMode === 'companion' ? 'videoSearchHint' : undefined}
               placeholder={
-                currentMode === 'web'
-                  ? 'Buscar vídeos o pegar un enlace'
+                currentMode === 'companion'
+                  ? 'Escribe la consulta para YTDLnis'
                   : currentMode === 'open'
                     ? 'Buscar por título o tema'
                     : 'Buscar en mis vídeos'
@@ -241,37 +242,29 @@ export function Videos({
               </button>
             )}
           </div>
-          {currentMode === 'web' && webTarget ? (
-            <a
-              ref={externalLink}
+          {currentMode !== 'local' && (
+            <button
               className="primary videoSubmit"
-              href={webTarget.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={() => {
-                player.current?.pause()
-                onVideoPlay()
-              }}
+              type="submit"
+              disabled={currentMode === 'open' && terms.length < 2}
             >
-              {webTarget.direct ? 'Abrir vídeo' : 'Buscar en la web'} <ArrowUpRight aria-hidden="true" />
-            </a>
-          ) : (
-            currentMode !== 'local' && (
-              <button
-                className="primary videoSubmit"
-                type="submit"
-                disabled={currentMode === 'web' || terms.length < 2}
-              >
-                {currentMode === 'web' ? 'Buscar en la web' : 'Buscar'} <Search aria-hidden="true" />
-              </button>
-            )
+              {currentMode === 'companion'
+                ? query.trim()
+                  ? 'Copiar y abrir YTDLnis'
+                  : 'Abrir YTDLnis'
+                : 'Buscar'}
+              {currentMode === 'companion' ? (
+                <ArrowUpRight aria-hidden="true" />
+              ) : (
+                <Search aria-hidden="true" />
+              )}
+            </button>
           )}
         </form>
-        {currentMode === 'web' && (
+        {currentMode === 'companion' && (
           <p className="videoSearchHint" id="videoSearchHint">
-            {query.trim() && !webTarget
-              ? 'Pega un enlace de vídeo compatible o busca por texto.'
-              : 'La búsqueda y los enlaces se abren fuera de ALOMS.'}
+            Pega la consulta en el buscador de YTDLnis. Para ver un vídeo guardado en ALOMS, comparte su
+            archivo.
           </p>
         )}
       </div>
@@ -371,7 +364,7 @@ export function Videos({
           )}
         </div>
       )}
-      {currentMode !== 'web' && (
+      {currentMode !== 'companion' && (
         <div className="videoResults" aria-busy={remote.pending}>
           {currentMode === 'open' && submitted && (
             <h2 className="videoResultTitle">Resultados de «{submitted}»</h2>

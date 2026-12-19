@@ -1,13 +1,13 @@
-# ALOMS MUSIC 1.12 · Beta pública
+# ALOMS MUSIC 1.13 · Beta pública
 
 | Archivo | Plataforma |
 | --- | --- |
-| ALOMS-MUSIC-1.12-windows-x64.exe | Windows 10 y 11 de 64 bits, con WebView2 Evergreen |
-| ALOMS-MUSIC-1.12-android.apk | Android 8 o posterior, con Android System WebView actualizado |
+| ALOMS-MUSIC-1.13-windows-x64.exe | Windows 10 y 11 de 64 bits, con WebView2 Evergreen |
+| ALOMS-MUSIC-1.13-android.apk | Android 8 o posterior, con Android System WebView actualizado |
 | SHA256SUMS.txt | Huellas para verificar que llegaron intactos los archivos |
 | CREDITOS-Y-PRIVACIDAD.md | Origen de la música, datos locales y bibliotecas |
 
-Abre **Grabaciones abiertas** en Inicio o importa un archivo para empezar. El inicio de esta versión incluye 55 fichas con sus créditos y licencias. En Ajustes encontrarás **Audio**, **Ecualizador** y **Almacenamiento**. Las grabaciones abiertas que permiten guardar una copia aparecen en **Buscar → Descargables**. Las preferencias de descarga afectan a nuevas copias. **Vídeos** abre con un buscador que se amplía al enfocarlo. **En la web** abre la búsqueda o el enlace en el sitio original. **En abierto** busca vídeos de licencia abierta y **Mis vídeos** permite abrir los archivos guardados. Las fichas de canciones, artistas y álbumes se muestran en **Buscar**. **Letra** muestra letras sincronizadas o archivos LRC y TXT en modo de lectura. Antes de borrar datos o desinstalar, exporta las listas y conserva los originales de tu música.
+Abre **Grabaciones abiertas** en Inicio o importa un archivo para empezar. El inicio de esta versión incluye 55 fichas con sus créditos y licencias. En Ajustes encontrarás **Audio**, **Ecualizador** y **Almacenamiento**. Las grabaciones abiertas que permiten guardar una copia aparecen en **Buscar → Descargables**. Las preferencias de descarga afectan a nuevas copias. **Vídeos** conserva el buscador que se amplía al enfocarlo. En Android, **YTDLnis** copia la consulta y abre la aplicación instalada. **En abierto** busca vídeos de licencia abierta y **Mis vídeos** permite abrir los archivos guardados. Las fichas de canciones, artistas y álbumes se muestran en **Buscar**. **Letra** muestra letras sincronizadas o archivos LRC y TXT en modo de lectura. Antes de borrar datos o desinstalar, exporta las listas y conserva los originales de tu música.
 
 ## Estado de publicación
 

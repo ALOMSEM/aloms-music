@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { fileURLToPath } from 'node:url'
+import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { server } from './preview.mjs'
-import { videoWebTarget } from './videoWeb.mjs'
 
 export async function testVideoUi(page, { mobile = false } = {}) {
   const button = (name) => page.getByRole('button', { name, exact: true }).filter({ visible: true }).first()
@@ -57,32 +57,8 @@ export async function testVideoUi(page, { mobile = false } = {}) {
       oldWidth,
     )
   }
-  await page.evaluate(() => {
-    document.addEventListener(
-      'click',
-      (event) => {
-        const link = event.target.closest('a.videoSubmit')
-        if (!link) return
-        event.preventDefault()
-        window.videoQaTarget = link.href
-      },
-      true,
-    )
-  })
-  await search.fill('gatos & piano')
-  await search.press('Enter')
-  await page.waitForFunction(() => window.videoQaTarget?.includes('/results?'))
-  const searchUrl = new URL(await page.evaluate(() => window.videoQaTarget))
-  assert.equal(searchUrl.origin, 'https://www.youtube.com')
-  assert.equal(searchUrl.searchParams.get('search_query'), 'gatos & piano')
-  await search.fill('https://youtu.be/dQw4w9WgXcQ?t=10')
-  await page.getByRole('link', { name: 'Abrir vídeo' }).click()
-  assert.equal(await page.evaluate(() => window.videoQaTarget), 'https://www.youtube.com/watch?v=dQw4w9WgXcQ')
-  await search.fill('https://youtube.com.example.org/watch?v=dQw4w9WgXcQ')
-  assert.equal(await page.getByRole('link', { name: 'Abrir vídeo' }).count(), 0)
-  assert.equal(videoWebTarget('ftp://www.youtube.com/watch?v=dQw4w9WgXcQ'), null)
-  await button('Borrar búsqueda de vídeos').click()
-  assert.equal(await search.inputValue(), '')
+  assert.equal(await button('En la web').count(), 0)
+  assert.equal(await page.locator('.videoSearchPanel a').count(), 0)
   await button('En abierto').click()
   await search.fill('astronomía')
   assert.equal(await page.locator('.videoCard').count(), 0)
@@ -93,9 +69,50 @@ export async function testVideoUi(page, { mobile = false } = {}) {
   await button('Borrar búsqueda de vídeos').click()
   await page.getByText('Todavía no tienes vídeos guardados.', { exact: true }).waitFor()
   assert.equal(await page.locator('main').evaluate((main) => main.scrollWidth <= main.clientWidth + 1), true)
-  console.log(
-    'Pantalla sin recomendaciones, búsqueda web, enlaces, catálogo abierto y barra expansible verificados',
-  )
+  console.log('Pantalla sin recomendaciones, catálogo abierto, búsqueda local y barra expansible verificados')
+}
+
+async function testCompanion(browser) {
+  const page = await browser.newPage({ viewport: { width: 390, height: 780 }, userAgent: 'ALOMS QA Android' })
+  const appAssets = 'https://appassets.androidplatform.net'
+  await page.route(appAssets + '/**', async (route) => {
+    const path = new URL(route.request().url()).pathname
+    if (!/^\/[a-zA-Z0-9._-]+$/.test(path)) return route.abort()
+    const types = { html: 'text/html', js: 'text/javascript', css: 'text/css' }
+    const contentType = types[path.split('.').at(-1)]
+    if (!contentType) return route.abort()
+    return route.fulfill({ contentType, body: await readFile(new URL('./web' + path, import.meta.url)) })
+  })
+  await page.addInitScript(() => {
+    const { port1, port2 } = new MessageChannel()
+    window.videoCompanionRequests = []
+    port1.onmessage = ({ data }) => {
+      const packet = JSON.parse(data)
+      if (typeof packet.openVideoCompanion === 'string') window.videoCompanionRequests.push(packet)
+    }
+    window.addEventListener('load', () => window.postMessage('am-ready', location.origin, [port2]), {
+      once: true,
+    })
+  })
+  try {
+    await page.goto(appAssets + '/index.html')
+    await page.waitForFunction(() => !!window.androidPort)
+    await page.getByRole('button', { name: 'Vídeos', exact: true }).filter({ visible: true }).click()
+    await page.getByRole('button', { name: 'Abrir YTDLnis', exact: true }).click()
+    const search = page.getByRole('searchbox', { name: 'Buscar vídeos' })
+    await search.fill('  documentales de astronomía  ')
+    await page.getByRole('button', { name: 'Copiar y abrir YTDLnis', exact: true }).click()
+    await page.waitForFunction(() => window.videoCompanionRequests.length === 2)
+    assert.deepEqual(await page.evaluate(() => window.videoCompanionRequests), [
+      { openVideoCompanion: '' },
+      { openVideoCompanion: 'documentales de astronomía' },
+    ])
+    assert.equal(new URL(page.url()).origin, appAssets)
+    assert.equal(await page.locator('.videoSearchPanel a').count(), 0)
+    console.log('Puente Android: apertura directa de YTDLnis y envío de la consulta como texto verificados')
+  } finally {
+    await page.close()
+  }
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
@@ -106,6 +123,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     await app.page.emulateMedia({ reducedMotion: 'reduce' })
     await app.page.reload()
     await testVideoUi(app.page, { mobile: true })
+    await testCompanion(app.browser)
     assert.equal(
       await app.page.locator('.videoSearchPanel').evaluate((panel) => getComputedStyle(panel).animationName),
       'none',

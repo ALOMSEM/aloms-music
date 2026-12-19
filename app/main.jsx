@@ -2111,6 +2111,10 @@ function App() {
         return <Videos offline={s.offline} dataSaver={s.dataSaver} locals={videos} selected={selectedVideo}
           onSelect={(item) => { setSelectedVideo(item); main.current?.scrollTo(0, 0) }}
           onClose={() => setSelectedVideo(null)} onImport={receiveVideos}
+          onCompanion={androidDeck ? (query) => {
+            if (!window.androidPort) return notify('Vuelve a intentarlo en unos segundos')
+            window.androidPort.postMessage(JSON.stringify({ openVideoCompanion: query }))
+          } : undefined}
           onVideoPlay={pauseActive} onRemove={(id) => {
             setVideos((current) => current.filter((item) => item.id !== id))
             setSelectedVideo(null)

@@ -14,7 +14,7 @@ using Microsoft.Web.WebView2.WinForms;
 
 [assembly: AssemblyTitle("ALOMS MUSIC")]
 [assembly: AssemblyCompany("ALOMS")]
-[assembly: AssemblyVersion("1.12.0.0")]
+[assembly: AssemblyVersion("1.13.0.0")]
 
 static class Launcher {
     internal static readonly string Root = StorageRoot();
@@ -214,8 +214,8 @@ sealed class PlayerWindow : Form {
     }
     async void Init(object sender, EventArgs e) {
         try {
-            CatalogClient.DefaultRequestHeaders.UserAgent.ParseAdd("ALOMSMusic/1.12");
-            AudioClient.DefaultRequestHeaders.UserAgent.ParseAdd("ALOMSMusic/1.12 (open-licensed audio player)");
+            CatalogClient.DefaultRequestHeaders.UserAgent.ParseAdd("ALOMSMusic/1.13");
+            AudioClient.DefaultRequestHeaders.UserAgent.ParseAdd("ALOMSMusic/1.13 (open-licensed audio player)");
             var options = new CoreWebView2EnvironmentOptions("--autoplay-policy=no-user-gesture-required");
             var env = await CoreWebView2Environment.CreateAsync(null, Path.Combine(Launcher.Root,"Profile"),options);
             await browser.EnsureCoreWebView2Async(env);
